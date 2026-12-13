@@ -161,15 +161,22 @@ def render(screen, tag):
                 if y + ih > pos[1] + size[1]:
                     break
                 if i == data["sel"]:
-                    scr.alpha_composite(sel.crop((0, 0, min(sel.width, size[0]), sel.height)), (pos[0], y))
-                scr.alpha_composite(ico.convert("RGBA"),
-                                    (pos[0] + sc.px(18), y + (ih - ico.height) // 2))
+                    scr.alpha_composite(
+                        sel.crop((0, 0, min(sel.width, size[0]), sel.height)), (pos[0], y))
+                scr.alpha_composite(ico.convert(
+                    "RGBA"), (pos[0] + sc.px(18), y + (ih - ico.height) // 2))
                 d.text((pos[0] + sc.px(76), y + (ih - fnt.size) // 2 - 2), row,
                        font=fnt, fill=(255, 255, 255, 255) if i == data["sel"]
                        else (230, 236, 245, 255))
         elif el.get("name") == "poster":
-            p = os.path.join(SKIN, "images", "noposter_%s.png" % tag) \
-                if screen == "main" else os.path.join(SKIN, "info", "FilmOn-Icon.png")
+            p = os.path.join(
+                SKIN,
+                "images",
+                "noposter_%s.png" %
+                tag) if screen == "main" else os.path.join(
+                SKIN,
+                "info",
+                "FilmOn-Icon.png")
             im = Image.open(p).convert("RGBA")
             im.thumbnail(size)
             scr.alpha_composite(im, (pos[0] + (size[0] - im.width) // 2,
