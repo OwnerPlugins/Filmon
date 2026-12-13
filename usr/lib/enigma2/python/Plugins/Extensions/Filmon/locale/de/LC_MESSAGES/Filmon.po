@@ -1,77 +1,110 @@
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: Filmon\n"
-"POT-Creation-Date: 2025-08-24 21:26+0200\n"
-"PO-Revision-Date: \n"
-"Last-Translator: \n"
-"Language-Team: \n"
+"Project-Id-Version: Filmon 2.7\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=utf-8\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Poedit 3.9\n"
-"X-Poedit-Basepath: ../../..\n"
-"X-Poedit-SearchPath-0: plugin.py\n"
-
-msgid "Buffering..."
-msgstr "Puffern..."
 
 msgid "Cancel"
 msgstr "Abbrechen"
 
-msgid "Cannot find group ID"
-msgstr "Gruppen-ID nicht gefunden"
-
-msgid "Cannot regenerate stream URL"
-msgstr "Stream-URL kann nicht neu generiert werden"
-
 msgid "Cannot restore stream connection"
 msgstr "Stream-Verbindung kann nicht wiederhergestellt werden"
 
-msgid "Could not get stream token"
-msgstr "Stream-Token konnte nicht abgerufen werden"
+msgid "Channel %d / %d"
+msgstr "Sender %d / %d"
 
-msgid "Enable Token Update refresh on Player."
-msgstr "Token-Aktualisierung im Player aktivieren."
+msgid "Channel not available"
+msgstr "Sender nicht verfügbar"
 
-msgid "Enable token auto-refresh"
-msgstr "Automatische Token-Aktualisierung aktivieren"
+msgid "Channels: %d"
+msgstr "Sender: %d"
 
-msgid "Error loading channels"
-msgstr "Fehler beim Laden der Kanäle"
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Do you like Filmon? Buy me a coffee"
+msgstr "Gefällt dir Filmon? Spendier mir einen Kaffee"
 
 msgid "Exit"
 msgstr "Beenden"
 
-msgid "Filmon Settings"
-msgstr "Filmon-Einstellungen"
+msgid "Filmon Info"
+msgstr "Filmon-Info"
 
-msgid "Maximum reconnection attempts reached"
-msgstr "Maximale Anzahl von Wiederverbindungsversuchen erreicht"
+msgid "Group %d / %d"
+msgstr "Gruppe %d / %d"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Loading channels..."
+msgstr "Sender werden geladen..."
+
+msgid "Loading data... Please wait"
+msgstr "Daten werden geladen... Bitte warten"
+
+msgid "Loading groups..."
+msgstr "Gruppen werden geladen..."
+
+msgid "Network error, try again later"
+msgstr "Netzwerkfehler, später erneut versuchen"
 
 msgid "No channels found"
-msgstr "Keine Kanäle gefunden"
+msgstr "Keine Sender gefunden"
 
-msgid "OK"
-msgstr "OK"
+msgid "No groups found"
+msgstr "Keine Gruppen gefunden"
 
-msgid "Play/pause not supported for this stream"
-msgstr "Wiedergabe/Pause für diesen Stream nicht unterstützt"
+msgid "No playable stream found"
+msgstr "Kein abspielbarer Stream gefunden"
+
+msgid "OK = Info  |  CH+/CH- = Channel  |  PLAY/PAUSE  |  STOP/EXIT = Back"
+msgstr "OK = Info  |  CH+/CH- = Sender  |  PLAY/PAUSE  |  STOP/EXIT = Zurück"
+
+msgid "Opening stream..."
+msgstr "Stream wird geöffnet..."
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgid "Scroll"
+msgstr "Blättern"
 
 msgid "Select stream quality"
-msgstr "Stream-Qualität auswählen"
+msgstr "Stream-Qualität wählen"
 
-msgid "Session error, try again later ..."
-msgstr "Sitzungsfehler, bitte später erneut versuchen ..."
-
-msgid "Set Timer Refresh update Player."
-msgstr "Timer-Intervall für Aktualisierung im Player einstellen."
-
-msgid "Token refresh interval (seconds)"
-msgstr "Token-Aktualisierungsintervall (Sekunden)"
+msgid "Settings"
+msgstr "Einstellungen"
 
 msgid "Try again later ..."
 msgstr "Später erneut versuchen ..."
 
 msgid "WELCOME TO FILMON PLUGIN BY LULULLA"
-msgstr "WILLKOMMEN BEIM FILMON-PLUGIN VON LULULLA"
+msgstr "WILLKOMMEN IM FILMON-PLUGIN VON LULULLA"
+
+msgid "Filmon Settings"
+msgstr "Filmon-Einstellungen"
+
+msgid "Enable token auto-refresh"
+msgstr "Automatische Token-Erneuerung aktivieren"
+
+msgid "Periodically renew the stream token so playback does not stop."
+msgstr ""
+"Erneuert regelmäßig das Stream-Token, damit die Wiedergabe nicht abbricht."
+
+msgid "Token refresh interval (seconds)"
+msgstr "Token-Erneuerungsintervall (Sekunden)"
+
+msgid "How often the stream token is renewed during playback."
+msgstr "Wie oft das Stream-Token während der Wiedergabe erneuert wird."
+
+msgid "Translate channel descriptions"
+msgstr "Senderbeschreibungen übersetzen"
+
+msgid "Translate channel descriptions into the box language (needs internet)."
+msgstr ""
+"Übersetzt Senderbeschreibungen in die Sprache der Box (Internet "
+"erforderlich)."

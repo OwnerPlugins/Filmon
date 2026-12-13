@@ -1,73 +1,107 @@
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: enigma 2\n"
-"PO-Revision-Date: 2026-02-03 14:18+0000\n"
-"Last-Translator:  <EMAIL@ADDRESS>\n"
-"Language-Team: Arabic <(nothing)>\n"
+"Project-Id-Version: Filmon 2.7\n"
 "Language: ar\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=ASCII\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "Buffering..."
-msgstr "جارٍ التخزين المؤقت..."
-
 msgid "Cancel"
-msgstr "يلغي"
-
-msgid "Cannot find group ID"
-msgstr "لا يمكن العثور على معرف المجموعة"
-
-msgid "Cannot regenerate stream URL"
-msgstr "لا يمكن إعادة إنشاء عنوان URL للبث"
+msgstr "إلغاء"
 
 msgid "Cannot restore stream connection"
-msgstr "لا يمكن استعادة اتصال الدفق"
+msgstr "تعذر استعادة اتصال البث"
 
-msgid "Could not get stream token"
-msgstr "تعذر الحصول على رمز البث"
+msgid "Channel %d / %d"
+msgstr "القناة %d / %d"
 
-msgid "Enable Token Update refresh on Player."
-msgstr "تمكين تحديث الرمز المميز على المشغل."
+msgid "Channel not available"
+msgstr "القناة غير متاحة"
 
-msgid "Enable token auto-refresh"
-msgstr "تمكين التحديث التلقائي للرمز المميز"
+msgid "Channels: %d"
+msgstr "القنوات: %d"
 
-msgid "Error loading channels"
-msgstr "حدث خطأ أثناء تحميل القنوات"
+msgid "Close"
+msgstr "إغلاق"
+
+msgid "Do you like Filmon? Buy me a coffee"
+msgstr "هل أعجبك Filmon؟ اشترِ لي فنجان قهوة"
 
 msgid "Exit"
-msgstr "مخرج"
+msgstr "خروج"
 
-msgid "Filmon Settings"
-msgstr "إعدادات فيلمون"
+msgid "Filmon Info"
+msgstr "معلومات Filmon"
 
-msgid "Maximum reconnection attempts reached"
-msgstr "تم الوصول إلى الحد الأقصى لمحاولات إعادة الاتصال"
+msgid "Group %d / %d"
+msgstr "المجموعة %d / %d"
+
+msgid "Info"
+msgstr "معلومات"
+
+msgid "Loading channels..."
+msgstr "جارٍ تحميل القنوات..."
+
+msgid "Loading data... Please wait"
+msgstr "جارٍ تحميل البيانات... يرجى الانتظار"
+
+msgid "Loading groups..."
+msgstr "جارٍ تحميل المجموعات..."
+
+msgid "Network error, try again later"
+msgstr "خطأ في الشبكة، حاول لاحقًا"
 
 msgid "No channels found"
 msgstr "لم يتم العثور على قنوات"
 
-msgid "OK"
-msgstr "نعم"
+msgid "No groups found"
+msgstr "لم يتم العثور على مجموعات"
 
-msgid "Play/pause not supported for this stream"
-msgstr "التشغيل/الإيقاف المؤقت غير مدعوم لهذا الدفق"
+msgid "No playable stream found"
+msgstr "لم يتم العثور على بث قابل للتشغيل"
+
+msgid "OK = Info  |  CH+/CH- = Channel  |  PLAY/PAUSE  |  STOP/EXIT = Back"
+msgstr "OK = معلومات  |  CH+/CH- = القناة  |  PLAY/PAUSE  |  STOP/EXIT = رجوع"
+
+msgid "Opening stream..."
+msgstr "جارٍ فتح البث..."
+
+msgid "Play"
+msgstr "تشغيل"
+
+msgid "Scroll"
+msgstr "تمرير"
 
 msgid "Select stream quality"
-msgstr "حدد جودة البث"
+msgstr "اختر جودة البث"
 
-msgid "Session error, try again later ..."
-msgstr "حدث خطأ في الجلسة، حاول مرة أخرى لاحقًا..."
-
-msgid "Set Timer Refresh update Player."
-msgstr "ضبط تحديث مؤقت للمشغل."
-
-msgid "Token refresh interval (seconds)"
-msgstr "الفاصل الزمني لتحديث الرمز المميز (بالثواني)"
+msgid "Settings"
+msgstr "الإعدادات"
 
 msgid "Try again later ..."
-msgstr "حاول مرة أخرى لاحقا..."
+msgstr "حاول لاحقًا ..."
 
 msgid "WELCOME TO FILMON PLUGIN BY LULULLA"
-msgstr "مرحبًا بك في برنامج FILMON الإضافي من LULULLA"
+msgstr "مرحبًا بك في إضافة FILMON من LULULLA"
+
+msgid "Filmon Settings"
+msgstr "إعدادات Filmon"
+
+msgid "Enable token auto-refresh"
+msgstr "تفعيل التحديث التلقائي للرمز"
+
+msgid "Periodically renew the stream token so playback does not stop."
+msgstr "يجدد رمز البث دوريًا حتى لا يتوقف التشغيل."
+
+msgid "Token refresh interval (seconds)"
+msgstr "فترة تحديث الرمز (بالثواني)"
+
+msgid "How often the stream token is renewed during playback."
+msgstr "عدد مرات تجديد رمز البث أثناء التشغيل."
+
+msgid "Translate channel descriptions"
+msgstr "ترجمة أوصاف القنوات"
+
+msgid "Translate channel descriptions into the box language (needs internet)."
+msgstr "يترجم أوصاف القنوات إلى لغة الجهاز (يتطلب الإنترنت)."

@@ -1,75 +1,108 @@
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: enigma 2\n"
-"PO-Revision-Date: 2026-02-03 14:19+0000\n"
-"Last-Translator:  <EMAIL@ADDRESS>\n"
-"Language-Team: English\n"
+"Project-Id-Version: Filmon 2.7\n"
 "Language: en\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=ASCII\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
-
-#, fuzzy
-msgid "Buffering..."
-msgstr "Buffering..."
 
 msgid "Cancel"
 msgstr "Cancel"
 
-msgid "Cannot find group ID"
-msgstr ""
-
-msgid "Cannot regenerate stream URL"
-msgstr "Cannot regenerate stream URL"
-
 msgid "Cannot restore stream connection"
 msgstr "Cannot restore stream connection"
 
-msgid "Could not get stream token"
-msgstr "Could not get stream token"
+msgid "Channel %d / %d"
+msgstr "Channel %d / %d"
 
-msgid "Enable Token Update refresh on Player."
-msgstr "Enable Token Update refresh on Player."
+msgid "Channel not available"
+msgstr "Channel not available"
 
-msgid "Enable token auto-refresh"
-msgstr "Enable token auto-refresh"
+msgid "Channels: %d"
+msgstr "Channels: %d"
 
-msgid "Error loading channels"
-msgstr "Error loading channels"
+msgid "Close"
+msgstr "Close"
+
+msgid "Do you like Filmon? Buy me a coffee"
+msgstr "Do you like Filmon? Buy me a coffee"
 
 msgid "Exit"
 msgstr "Exit"
 
-msgid "Filmon Settings"
-msgstr "Filmon Settings"
+msgid "Filmon Info"
+msgstr "Filmon Info"
 
-msgid "Maximum reconnection attempts reached"
-msgstr "Maximum reconnection attempts reached"
+msgid "Group %d / %d"
+msgstr "Group %d / %d"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "Loading channels..."
+msgstr "Loading channels..."
+
+msgid "Loading data... Please wait"
+msgstr "Loading data... Please wait"
+
+msgid "Loading groups..."
+msgstr "Loading groups..."
+
+msgid "Network error, try again later"
+msgstr "Network error, try again later"
 
 msgid "No channels found"
-msgstr ""
+msgstr "No channels found"
 
-msgid "OK"
-msgstr "OK"
+msgid "No groups found"
+msgstr "No groups found"
 
-msgid "Play/pause not supported for this stream"
-msgstr "Play/pause not supported for this stream"
+msgid "No playable stream found"
+msgstr "No playable stream found"
+
+msgid "OK = Info  |  CH+/CH- = Channel  |  PLAY/PAUSE  |  STOP/EXIT = Back"
+msgstr "OK = Info  |  CH+/CH- = Channel  |  PLAY/PAUSE  |  STOP/EXIT = Back"
+
+msgid "Opening stream..."
+msgstr "Opening stream..."
+
+msgid "Play"
+msgstr "Play"
+
+msgid "Scroll"
+msgstr "Scroll"
 
 msgid "Select stream quality"
 msgstr "Select stream quality"
 
-msgid "Session error, try again later ..."
-msgstr "Session error, try again later ..."
-
-msgid "Set Timer Refresh update Player."
-msgstr "Set Timer Refresh update Player."
-
-msgid "Token refresh interval (seconds)"
-msgstr "Token refresh interval (seconds)"
+msgid "Settings"
+msgstr "Settings"
 
 msgid "Try again later ..."
 msgstr "Try again later ..."
 
 msgid "WELCOME TO FILMON PLUGIN BY LULULLA"
 msgstr "WELCOME TO FILMON PLUGIN BY LULULLA"
+
+msgid "Filmon Settings"
+msgstr "Filmon Settings"
+
+msgid "Enable token auto-refresh"
+msgstr "Enable token auto-refresh"
+
+msgid "Periodically renew the stream token so playback does not stop."
+msgstr "Periodically renew the stream token so playback does not stop."
+
+msgid "Token refresh interval (seconds)"
+msgstr "Token refresh interval (seconds)"
+
+msgid "How often the stream token is renewed during playback."
+msgstr "How often the stream token is renewed during playback."
+
+msgid "Translate channel descriptions"
+msgstr "Translate channel descriptions"
+
+msgid "Translate channel descriptions into the box language (needs internet)."
+msgstr ""
+"Translate channel descriptions into the box language (needs internet)."

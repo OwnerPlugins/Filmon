@@ -1,73 +1,108 @@
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: enigma 2\n"
-"PO-Revision-Date: 2026-02-03 14:19+0000\n"
-"Last-Translator:  <EMAIL@ADDRESS>\n"
-"Language-Team: Persian <translation-team-fa@lists.sourceforge.net>\n"
+"Project-Id-Version: Filmon 2.7\n"
 "Language: fa\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=ASCII\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-msgid "Buffering..."
-msgstr "بافر کردن..."
-
 msgid "Cancel"
-msgstr "لغو کنید"
-
-msgid "Cannot find group ID"
-msgstr "شناسه گروه پیدا نمی شود"
-
-msgid "Cannot regenerate stream URL"
-msgstr "نمی توان URL جریان را بازسازی کرد"
+msgstr "لغو"
 
 msgid "Cannot restore stream connection"
-msgstr "اتصال جریان را نمی توان بازیابی کرد"
+msgstr "بازیابی اتصال پخش ممکن نیست"
 
-msgid "Could not get stream token"
-msgstr "رمز پخش جریانی دریافت نشد"
+msgid "Channel %d / %d"
+msgstr "کانال %d / %d"
 
-msgid "Enable Token Update refresh on Player."
-msgstr "به روز رسانی Token Update را در Player فعال کنید."
+msgid "Channel not available"
+msgstr "کانال در دسترس نیست"
 
-msgid "Enable token auto-refresh"
-msgstr "بازخوانی خودکار نشانه را فعال کنید"
+msgid "Channels: %d"
+msgstr "کانال‌ها: %d"
 
-msgid "Error loading channels"
-msgstr "خطا در بارگیری کانال ها"
+msgid "Close"
+msgstr "بستن"
+
+msgid "Do you like Filmon? Buy me a coffee"
+msgstr "Filmon را دوست دارید؟ برایم یک قهوه بخرید"
 
 msgid "Exit"
-msgstr "خارج شوید"
+msgstr "خروج"
 
-msgid "Filmon Settings"
-msgstr "تنظیمات Filmon"
+msgid "Filmon Info"
+msgstr "اطلاعات Filmon"
 
-msgid "Maximum reconnection attempts reached"
-msgstr "به حداکثر تلاش برای اتصال مجدد رسیده است"
+msgid "Group %d / %d"
+msgstr "گروه %d / %d"
+
+msgid "Info"
+msgstr "اطلاعات"
+
+msgid "Loading channels..."
+msgstr "در حال بارگذاری کانال‌ها..."
+
+msgid "Loading data... Please wait"
+msgstr "در حال بارگذاری داده‌ها... لطفاً صبر کنید"
+
+msgid "Loading groups..."
+msgstr "در حال بارگذاری گروه‌ها..."
+
+msgid "Network error, try again later"
+msgstr "خطای شبکه، بعداً دوباره تلاش کنید"
 
 msgid "No channels found"
-msgstr "کانالی پیدا نشد"
+msgstr "هیچ کانالی یافت نشد"
 
-msgid "OK"
-msgstr "باشه"
+msgid "No groups found"
+msgstr "هیچ گروهی یافت نشد"
 
-msgid "Play/pause not supported for this stream"
-msgstr "پخش/مکث برای این جریان پشتیبانی نمی‌شود"
+msgid "No playable stream found"
+msgstr "هیچ پخش قابل اجرایی یافت نشد"
+
+msgid "OK = Info  |  CH+/CH- = Channel  |  PLAY/PAUSE  |  STOP/EXIT = Back"
+msgstr ""
+"OK = اطلاعات  |  CH+/CH- = کانال  |  PLAY/PAUSE  |  STOP/EXIT = بازگشت"
+
+msgid "Opening stream..."
+msgstr "در حال باز کردن پخش..."
+
+msgid "Play"
+msgstr "پخش"
+
+msgid "Scroll"
+msgstr "پیمایش"
 
 msgid "Select stream quality"
 msgstr "کیفیت پخش را انتخاب کنید"
 
-msgid "Session error, try again later ..."
-msgstr "خطای جلسه، بعداً دوباره امتحان کنید..."
-
-msgid "Set Timer Refresh update Player."
-msgstr "پخش کننده به روز رسانی تایمر را تنظیم کنید."
-
-msgid "Token refresh interval (seconds)"
-msgstr "فاصله بازخوانی رمز (ثانیه)"
+msgid "Settings"
+msgstr "تنظیمات"
 
 msgid "Try again later ..."
-msgstr "بعدا دوباره امتحان کنید..."
+msgstr "بعداً دوباره تلاش کنید ..."
 
 msgid "WELCOME TO FILMON PLUGIN BY LULULLA"
-msgstr "به پلاگین FILMON BY LULULLA خوش آمدید"
+msgstr "به افزونه FILMON از LULULLA خوش آمدید"
+
+msgid "Filmon Settings"
+msgstr "تنظیمات Filmon"
+
+msgid "Enable token auto-refresh"
+msgstr "فعال‌سازی تمدید خودکار توکن"
+
+msgid "Periodically renew the stream token so playback does not stop."
+msgstr "توکن پخش را به‌طور دوره‌ای تمدید می‌کند تا پخش متوقف نشود."
+
+msgid "Token refresh interval (seconds)"
+msgstr "فاصله تمدید توکن (ثانیه)"
+
+msgid "How often the stream token is renewed during playback."
+msgstr "هر چند وقت یک‌بار توکن پخش در حین پخش تمدید شود."
+
+msgid "Translate channel descriptions"
+msgstr "ترجمه توضیحات کانال‌ها"
+
+msgid "Translate channel descriptions into the box language (needs internet)."
+msgstr "توضیحات کانال‌ها را به زبان دستگاه ترجمه می‌کند (نیاز به اینترنت)."

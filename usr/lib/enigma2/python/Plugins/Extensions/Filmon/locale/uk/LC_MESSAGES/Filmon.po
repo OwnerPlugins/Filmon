@@ -1,74 +1,107 @@
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: enigma 2\n"
-"PO-Revision-Date: 2026-02-03 14:20+0000\n"
-"Last-Translator:  <EMAIL@ADDRESS>\n"
-"Language-Team: Ukrainian <trans-uk@lists.fedoraproject.org>\n"
+"Project-Id-Version: Filmon 2.7\n"
 "Language: uk\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=ASCII\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
-
-msgid "Buffering..."
-msgstr "Буферизація..."
 
 msgid "Cancel"
 msgstr "Скасувати"
 
-msgid "Cannot find group ID"
-msgstr "Не вдається знайти ідентифікатор групи"
-
-msgid "Cannot regenerate stream URL"
-msgstr "Неможливо повторно створити URL-адресу потоку"
-
 msgid "Cannot restore stream connection"
-msgstr "Неможливо відновити з'єднання потоку"
+msgstr "Не вдається відновити з'єднання з потоком"
 
-msgid "Could not get stream token"
-msgstr "Не вдалося отримати маркер потоку"
+msgid "Channel %d / %d"
+msgstr "Канал %d / %d"
 
-msgid "Enable Token Update refresh on Player."
-msgstr "Увімкнути оновлення маркерів у Player."
+msgid "Channel not available"
+msgstr "Канал недоступний"
 
-msgid "Enable token auto-refresh"
-msgstr "Увімкнути автоматичне оновлення маркера"
+msgid "Channels: %d"
+msgstr "Каналів: %d"
 
-msgid "Error loading channels"
-msgstr "Помилка завантаження каналів"
+msgid "Close"
+msgstr "Закрити"
+
+msgid "Do you like Filmon? Buy me a coffee"
+msgstr "Подобається Filmon? Пригостіть мене кавою"
 
 msgid "Exit"
 msgstr "Вихід"
 
-msgid "Filmon Settings"
-msgstr "Налаштування Filmon"
+msgid "Filmon Info"
+msgstr "Інформація Filmon"
 
-msgid "Maximum reconnection attempts reached"
-msgstr "Досягнуто максимальної кількості спроб повторного підключення"
+msgid "Group %d / %d"
+msgstr "Група %d / %d"
+
+msgid "Info"
+msgstr "Інфо"
+
+msgid "Loading channels..."
+msgstr "Завантаження каналів..."
+
+msgid "Loading data... Please wait"
+msgstr "Завантаження даних... Зачекайте"
+
+msgid "Loading groups..."
+msgstr "Завантаження груп..."
+
+msgid "Network error, try again later"
+msgstr "Помилка мережі, спробуйте пізніше"
 
 msgid "No channels found"
 msgstr "Канали не знайдено"
 
-msgid "OK"
-msgstr "добре"
+msgid "No groups found"
+msgstr "Групи не знайдено"
 
-msgid "Play/pause not supported for this stream"
-msgstr "Відтворення/пауза не підтримується для цього потоку"
+msgid "No playable stream found"
+msgstr "Потік для відтворення не знайдено"
+
+msgid "OK = Info  |  CH+/CH- = Channel  |  PLAY/PAUSE  |  STOP/EXIT = Back"
+msgstr "OK = Інфо  |  CH+/CH- = Канал  |  PLAY/PAUSE  |  STOP/EXIT = Назад"
+
+msgid "Opening stream..."
+msgstr "Відкриття потоку..."
+
+msgid "Play"
+msgstr "Відтворити"
+
+msgid "Scroll"
+msgstr "Прокрутка"
 
 msgid "Select stream quality"
 msgstr "Виберіть якість потоку"
 
-msgid "Session error, try again later ..."
-msgstr "Помилка сеансу, спробуйте пізніше..."
-
-msgid "Set Timer Refresh update Player."
-msgstr "Встановити таймер Оновити оновити плеєр."
-
-msgid "Token refresh interval (seconds)"
-msgstr "Інтервал оновлення маркера (секунди)"
+msgid "Settings"
+msgstr "Налаштування"
 
 msgid "Try again later ..."
-msgstr "Спробуйте пізніше..."
+msgstr "Спробуйте пізніше ..."
 
 msgid "WELCOME TO FILMON PLUGIN BY LULULLA"
-msgstr "ЛАСКАВО ПРОСИМО В ПЛІГІН FILMON ВІД LULULLA"
+msgstr "ЛАСКАВО ПРОСИМО ДО ПЛАГІНА FILMON ВІД LULULLA"
+
+msgid "Filmon Settings"
+msgstr "Налаштування Filmon"
+
+msgid "Enable token auto-refresh"
+msgstr "Автооновлення токена"
+
+msgid "Periodically renew the stream token so playback does not stop."
+msgstr "Періодично оновлює токен потоку, щоб відтворення не переривалося."
+
+msgid "Token refresh interval (seconds)"
+msgstr "Інтервал оновлення токена (секунди)"
+
+msgid "How often the stream token is renewed during playback."
+msgstr "Як часто оновлюється токен потоку під час відтворення."
+
+msgid "Translate channel descriptions"
+msgstr "Перекладати описи каналів"
+
+msgid "Translate channel descriptions into the box language (needs internet)."
+msgstr "Перекладає описи каналів мовою ресивера (потрібен інтернет)."

@@ -1,74 +1,107 @@
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: enigma 2\n"
-"PO-Revision-Date: 2026-02-03 14:19+0000\n"
-"Last-Translator:  <EMAIL@ADDRESS>\n"
-"Language-Team: Japanese <translation-team-ja@lists.sourceforge.net>\n"
+"Project-Id-Version: Filmon 2.7\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=ASCII\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=1; plural=0;\n"
-
-msgid "Buffering..."
-msgstr "バッファリング中..."
 
 msgid "Cancel"
 msgstr "キャンセル"
 
-msgid "Cannot find group ID"
-msgstr "グループIDが見つかりません"
-
-msgid "Cannot regenerate stream URL"
-msgstr "ストリーム URL を再生成できません"
-
 msgid "Cannot restore stream connection"
 msgstr "ストリーム接続を復元できません"
 
-msgid "Could not get stream token"
-msgstr "ストリームトークンを取得できませんでした"
+msgid "Channel %d / %d"
+msgstr "チャンネル %d / %d"
 
-msgid "Enable Token Update refresh on Player."
-msgstr "プレーヤーでトークン更新の更新を有効にします。"
+msgid "Channel not available"
+msgstr "チャンネルは利用できません"
 
-msgid "Enable token auto-refresh"
-msgstr "トークンの自動更新を有効にする"
+msgid "Channels: %d"
+msgstr "チャンネル数: %d"
 
-msgid "Error loading channels"
-msgstr "チャンネルのロード中にエラーが発生しました"
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Do you like Filmon? Buy me a coffee"
+msgstr "Filmon は気に入りましたか？コーヒーをおごってください"
 
 msgid "Exit"
-msgstr "出口"
+msgstr "終了"
 
-msgid "Filmon Settings"
-msgstr "フィルモンの設定"
+msgid "Filmon Info"
+msgstr "Filmon 情報"
 
-msgid "Maximum reconnection attempts reached"
-msgstr "最大再接続試行回数に達しました"
+msgid "Group %d / %d"
+msgstr "グループ %d / %d"
+
+msgid "Info"
+msgstr "情報"
+
+msgid "Loading channels..."
+msgstr "チャンネルを読み込み中..."
+
+msgid "Loading data... Please wait"
+msgstr "データを読み込み中... お待ちください"
+
+msgid "Loading groups..."
+msgstr "グループを読み込み中..."
+
+msgid "Network error, try again later"
+msgstr "ネットワークエラー。後でもう一度お試しください"
 
 msgid "No channels found"
 msgstr "チャンネルが見つかりません"
 
-msgid "OK"
-msgstr "わかりました"
+msgid "No groups found"
+msgstr "グループが見つかりません"
 
-msgid "Play/pause not supported for this stream"
-msgstr "このストリームでは再生/一時停止がサポートされていません"
+msgid "No playable stream found"
+msgstr "再生可能なストリームが見つかりません"
+
+msgid "OK = Info  |  CH+/CH- = Channel  |  PLAY/PAUSE  |  STOP/EXIT = Back"
+msgstr "OK = 情報  |  CH+/CH- = チャンネル  |  PLAY/PAUSE  |  STOP/EXIT = 戻る"
+
+msgid "Opening stream..."
+msgstr "ストリームを開いています..."
+
+msgid "Play"
+msgstr "再生"
+
+msgid "Scroll"
+msgstr "スクロール"
 
 msgid "Select stream quality"
-msgstr "ストリーム品質を選択する"
+msgstr "ストリーム画質を選択"
 
-msgid "Session error, try again later ..."
-msgstr "セッションエラー。後でもう一度試してください..."
-
-msgid "Set Timer Refresh update Player."
-msgstr "タイマー更新を設定してプレーヤーを更新します。"
-
-msgid "Token refresh interval (seconds)"
-msgstr "トークン更新間隔 (秒)"
+msgid "Settings"
+msgstr "設定"
 
 msgid "Try again later ..."
-msgstr "後でもう一度試してください..."
+msgstr "後でもう一度お試しください ..."
 
 msgid "WELCOME TO FILMON PLUGIN BY LULULLA"
-msgstr "Lulula の Filmon プラグインへようこそ"
+msgstr "LULULLA の FILMON プラグインへようこそ"
+
+msgid "Filmon Settings"
+msgstr "Filmon 設定"
+
+msgid "Enable token auto-refresh"
+msgstr "トークンの自動更新を有効にする"
+
+msgid "Periodically renew the stream token so playback does not stop."
+msgstr "再生が止まらないようにストリームトークンを定期的に更新します。"
+
+msgid "Token refresh interval (seconds)"
+msgstr "トークン更新間隔（秒）"
+
+msgid "How often the stream token is renewed during playback."
+msgstr "再生中にストリームトークンを更新する頻度。"
+
+msgid "Translate channel descriptions"
+msgstr "チャンネル説明を翻訳"
+
+msgid "Translate channel descriptions into the box language (needs internet)."
+msgstr "チャンネル説明を受信機の言語に翻訳します（インターネットが必要）。"

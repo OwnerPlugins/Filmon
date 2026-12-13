@@ -1,73 +1,107 @@
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: enigma 2\n"
-"PO-Revision-Date: 2026-02-03 14:20+0000\n"
-"Last-Translator:  <EMAIL@ADDRESS>\n"
-"Language-Team: Chinese\n"
+"Project-Id-Version: Filmon 2.7\n"
 "Language: zh\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=ASCII\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-
-msgid "Buffering..."
-msgstr "正在缓冲..."
 
 msgid "Cancel"
 msgstr "取消"
 
-msgid "Cannot find group ID"
-msgstr "找不到群组 ID"
-
-msgid "Cannot regenerate stream URL"
-msgstr "无法重新生成流 URL"
-
 msgid "Cannot restore stream connection"
 msgstr "无法恢复流连接"
 
-msgid "Could not get stream token"
-msgstr "无法获取流令牌"
+msgid "Channel %d / %d"
+msgstr "频道 %d / %d"
 
-msgid "Enable Token Update refresh on Player."
-msgstr "在播放器上启用令牌更新刷新。"
+msgid "Channel not available"
+msgstr "频道不可用"
+
+msgid "Channels: %d"
+msgstr "频道：%d"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Do you like Filmon? Buy me a coffee"
+msgstr "喜欢 Filmon 吗？请我喝杯咖啡"
+
+msgid "Exit"
+msgstr "退出"
+
+msgid "Filmon Info"
+msgstr "Filmon 信息"
+
+msgid "Group %d / %d"
+msgstr "分组 %d / %d"
+
+msgid "Info"
+msgstr "信息"
+
+msgid "Loading channels..."
+msgstr "正在加载频道..."
+
+msgid "Loading data... Please wait"
+msgstr "正在加载数据... 请稍候"
+
+msgid "Loading groups..."
+msgstr "正在加载分组..."
+
+msgid "Network error, try again later"
+msgstr "网络错误，请稍后重试"
+
+msgid "No channels found"
+msgstr "未找到频道"
+
+msgid "No groups found"
+msgstr "未找到分组"
+
+msgid "No playable stream found"
+msgstr "未找到可播放的流"
+
+msgid "OK = Info  |  CH+/CH- = Channel  |  PLAY/PAUSE  |  STOP/EXIT = Back"
+msgstr "OK = 信息  |  CH+/CH- = 频道  |  PLAY/PAUSE  |  STOP/EXIT = 返回"
+
+msgid "Opening stream..."
+msgstr "正在打开流..."
+
+msgid "Play"
+msgstr "播放"
+
+msgid "Scroll"
+msgstr "滚动"
+
+msgid "Select stream quality"
+msgstr "选择流画质"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Try again later ..."
+msgstr "请稍后重试 ..."
+
+msgid "WELCOME TO FILMON PLUGIN BY LULULLA"
+msgstr "欢迎使用 LULULLA 的 FILMON 插件"
+
+msgid "Filmon Settings"
+msgstr "Filmon 设置"
 
 msgid "Enable token auto-refresh"
 msgstr "启用令牌自动刷新"
 
-msgid "Error loading channels"
-msgstr "加载频道时出错"
-
-msgid "Exit"
-msgstr "出口"
-
-msgid "Filmon Settings"
-msgstr "电影设置"
-
-msgid "Maximum reconnection attempts reached"
-msgstr "已达到最大重新连接尝试次数"
-
-msgid "No channels found"
-msgstr "没有找到频道"
-
-msgid "OK"
-msgstr "好的"
-
-msgid "Play/pause not supported for this stream"
-msgstr "此流不支持播放/暂停"
-
-msgid "Select stream quality"
-msgstr "选择码流质量"
-
-msgid "Session error, try again later ..."
-msgstr "会话错误，请稍后重试..."
-
-msgid "Set Timer Refresh update Player."
-msgstr "设置计时器刷新更新播放器。"
+msgid "Periodically renew the stream token so playback does not stop."
+msgstr "定期更新流令牌，避免播放中断。"
 
 msgid "Token refresh interval (seconds)"
 msgstr "令牌刷新间隔（秒）"
 
-msgid "Try again later ..."
-msgstr "稍后再试..."
+msgid "How often the stream token is renewed during playback."
+msgstr "播放期间流令牌的更新频率。"
 
-msgid "WELCOME TO FILMON PLUGIN BY LULULLA"
-msgstr "欢迎使用 LULULLA 制作的 FILMON 插件"
+msgid "Translate channel descriptions"
+msgstr "翻译频道简介"
+
+msgid "Translate channel descriptions into the box language (needs internet)."
+msgstr "将频道简介翻译为机顶盒语言（需要联网）。"

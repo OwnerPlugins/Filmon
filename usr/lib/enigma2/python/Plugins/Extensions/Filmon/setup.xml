@@ -1,8 +1,9 @@
 <setupxml>
     <setup key="FilmonSettings" title="Filmon Settings">
-        <item level="1" text="Enable token auto-refresh" description="Enable Token Update refresh on Player.">config.plugins.filmon.token_refresh</item>
+        <item level="0" text="Enable token auto-refresh" description="Periodically renew the stream token so playback does not stop.">config.plugins.filmon.token_refresh</item>
         <if conditional="config.plugins.filmon.token_refresh.value">
-            <item level="1" text="Token refresh interval (seconds)" description="Set Timer Refresh update Player.">config.plugins.filmon.token_refresh_interval</item>
-		</if>
+            <item level="0" text="Token refresh interval (seconds)" description="How often the stream token is renewed during playback.">config.plugins.filmon.token_refresh_interval</item>
+        </if>
+        <item level="0" text="Translate channel descriptions" description="Translate channel descriptions into the box language (needs internet).">config.plugins.filmon.translate_desc</item>
     </setup>
 </setupxml>

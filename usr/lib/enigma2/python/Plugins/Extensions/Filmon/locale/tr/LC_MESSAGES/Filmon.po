@@ -1,74 +1,107 @@
+#
 msgid ""
 msgstr ""
-"Project-Id-Version: enigma 2\n"
-"PO-Revision-Date: 2026-02-03 14:19+0000\n"
-"Last-Translator:  <EMAIL@ADDRESS>\n"
-"Language-Team: Turkish <gnome-turk@gnome.org>\n"
+"Project-Id-Version: Filmon 2.7\n"
 "Language: tr\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=ASCII\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
-
-msgid "Buffering..."
-msgstr "Ara belleğe alınıyor..."
 
 msgid "Cancel"
-msgstr "İptal etmek"
-
-msgid "Cannot find group ID"
-msgstr "Grup kimliği bulunamıyor"
-
-msgid "Cannot regenerate stream URL"
-msgstr "Akış URL'si yeniden oluşturulamıyor"
+msgstr "İptal"
 
 msgid "Cannot restore stream connection"
-msgstr "Akış bağlantısı geri yüklenemiyor"
+msgstr "Yayın bağlantısı geri yüklenemiyor"
 
-msgid "Could not get stream token"
-msgstr "Akış jetonu alınamadı"
+msgid "Channel %d / %d"
+msgstr "Kanal %d / %d"
 
-msgid "Enable Token Update refresh on Player."
-msgstr "Player'da Token Güncelleme yenilemesini etkinleştirin."
+msgid "Channel not available"
+msgstr "Kanal kullanılamıyor"
 
-msgid "Enable token auto-refresh"
-msgstr "Belirteç otomatik yenilemesini etkinleştir"
+msgid "Channels: %d"
+msgstr "Kanal: %d"
 
-msgid "Error loading channels"
-msgstr "Kanallar yüklenirken hata oluştu"
+msgid "Close"
+msgstr "Kapat"
+
+msgid "Do you like Filmon? Buy me a coffee"
+msgstr "Filmon'u beğendin mi? Bana bir kahve ısmarla"
 
 msgid "Exit"
 msgstr "Çıkış"
 
+msgid "Filmon Info"
+msgstr "Filmon Bilgi"
+
+msgid "Group %d / %d"
+msgstr "Grup %d / %d"
+
+msgid "Info"
+msgstr "Bilgi"
+
+msgid "Loading channels..."
+msgstr "Kanallar yükleniyor..."
+
+msgid "Loading data... Please wait"
+msgstr "Veriler yükleniyor... Lütfen bekleyin"
+
+msgid "Loading groups..."
+msgstr "Gruplar yükleniyor..."
+
+msgid "Network error, try again later"
+msgstr "Ağ hatası, daha sonra tekrar deneyin"
+
+msgid "No channels found"
+msgstr "Kanal bulunamadı"
+
+msgid "No groups found"
+msgstr "Grup bulunamadı"
+
+msgid "No playable stream found"
+msgstr "Oynatılabilir yayın bulunamadı"
+
+msgid "OK = Info  |  CH+/CH- = Channel  |  PLAY/PAUSE  |  STOP/EXIT = Back"
+msgstr "OK = Bilgi  |  CH+/CH- = Kanal  |  PLAY/PAUSE  |  STOP/EXIT = Geri"
+
+msgid "Opening stream..."
+msgstr "Yayın açılıyor..."
+
+msgid "Play"
+msgstr "Oynat"
+
+msgid "Scroll"
+msgstr "Kaydır"
+
+msgid "Select stream quality"
+msgstr "Yayın kalitesini seçin"
+
+msgid "Settings"
+msgstr "Ayarlar"
+
+msgid "Try again later ..."
+msgstr "Daha sonra tekrar deneyin ..."
+
+msgid "WELCOME TO FILMON PLUGIN BY LULULLA"
+msgstr "LULULLA'NIN FILMON EKLENTİSİNE HOŞ GELDİNİZ"
+
 msgid "Filmon Settings"
 msgstr "Filmon Ayarları"
 
-msgid "Maximum reconnection attempts reached"
-msgstr "Maksimum yeniden bağlanma denemesine ulaşıldı"
+msgid "Enable token auto-refresh"
+msgstr "Otomatik token yenilemeyi etkinleştir"
 
-msgid "No channels found"
-msgstr "Hiçbir kanal bulunamadı"
-
-msgid "OK"
-msgstr "TAMAM"
-
-msgid "Play/pause not supported for this stream"
-msgstr "Bu yayın için oynatma/duraklatma desteklenmiyor"
-
-msgid "Select stream quality"
-msgstr "Akış kalitesini seçin"
-
-msgid "Session error, try again later ..."
-msgstr "Oturum hatası, daha sonra tekrar deneyin..."
-
-msgid "Set Timer Refresh update Player."
-msgstr "Zamanlayıcı Yenileme Güncelleme Oynatıcısını ayarlayın."
+msgid "Periodically renew the stream token so playback does not stop."
+msgstr "Oynatmanın durmaması için yayın tokenini düzenli olarak yeniler."
 
 msgid "Token refresh interval (seconds)"
-msgstr "Jeton yenileme aralığı (saniye)"
+msgstr "Token yenileme aralığı (saniye)"
 
-msgid "Try again later ..."
-msgstr "Daha sonra tekrar deneyin..."
+msgid "How often the stream token is renewed during playback."
+msgstr "Oynatma sırasında yayın tokeninin ne sıklıkla yenileneceği."
 
-msgid "WELCOME TO FILMON PLUGIN BY LULULLA"
-msgstr "LULULLA'NIN FILMON EKLENTİSİNE HOŞGELDİNİZ"
+msgid "Translate channel descriptions"
+msgstr "Kanal açıklamalarını çevir"
+
+msgid "Translate channel descriptions into the box language (needs internet)."
+msgstr "Kanal açıklamalarını cihaz diline çevirir (internet gerekir)."

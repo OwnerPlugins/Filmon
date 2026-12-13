@@ -1,64 +1,106 @@
-#, fuzzy
-
-msgid "Buffering..."
+#
+msgid ""
 msgstr ""
+"Project-Id-Version: Filmon 2.7\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
 
 msgid "Cancel"
-msgstr ""
-
-msgid "Cannot find group ID"
-msgstr ""
-
-msgid "Cannot regenerate stream URL"
 msgstr ""
 
 msgid "Cannot restore stream connection"
 msgstr ""
 
-msgid "Could not get stream token"
+msgid "Channel %d / %d"
 msgstr ""
 
-msgid "Enable Token Update refresh on Player."
+msgid "Channel not available"
 msgstr ""
 
-msgid "Enable token auto-refresh"
+msgid "Channels: %d"
 msgstr ""
 
-msgid "Error loading channels"
+msgid "Close"
+msgstr ""
+
+msgid "Do you like Filmon? Buy me a coffee"
 msgstr ""
 
 msgid "Exit"
 msgstr ""
 
-msgid "Filmon Settings"
+msgid "Filmon Info"
 msgstr ""
 
-msgid "Maximum reconnection attempts reached"
+msgid "Group %d / %d"
+msgstr ""
+
+msgid "Info"
+msgstr ""
+
+msgid "Loading channels..."
+msgstr ""
+
+msgid "Loading data... Please wait"
+msgstr ""
+
+msgid "Loading groups..."
+msgstr ""
+
+msgid "Network error, try again later"
 msgstr ""
 
 msgid "No channels found"
 msgstr ""
 
-msgid "OK"
+msgid "No groups found"
 msgstr ""
 
-msgid "Play/pause not supported for this stream"
+msgid "No playable stream found"
+msgstr ""
+
+msgid "OK = Info  |  CH+/CH- = Channel  |  PLAY/PAUSE  |  STOP/EXIT = Back"
+msgstr ""
+
+msgid "Opening stream..."
+msgstr ""
+
+msgid "Play"
+msgstr ""
+
+msgid "Scroll"
 msgstr ""
 
 msgid "Select stream quality"
 msgstr ""
 
-msgid "Session error, try again later ..."
-msgstr ""
-
-msgid "Set Timer Refresh update Player."
-msgstr ""
-
-msgid "Token refresh interval (seconds)"
+msgid "Settings"
 msgstr ""
 
 msgid "Try again later ..."
 msgstr ""
 
 msgid "WELCOME TO FILMON PLUGIN BY LULULLA"
+msgstr ""
+
+msgid "Filmon Settings"
+msgstr ""
+
+msgid "Enable token auto-refresh"
+msgstr ""
+
+msgid "Periodically renew the stream token so playback does not stop."
+msgstr ""
+
+msgid "Token refresh interval (seconds)"
+msgstr ""
+
+msgid "How often the stream token is renewed during playback."
+msgstr ""
+
+msgid "Translate channel descriptions"
+msgstr ""
+
+msgid "Translate channel descriptions into the box language (needs internet)."
 msgstr ""

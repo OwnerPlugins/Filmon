@@ -1,0 +1,12 @@
+<!-- Filmon stream-quality picker - HYBRID TEMPLATE (1920x1080 base). -->
+<screen name="FilmonQuality" position="center,center" size="900,520" backgroundColor="#000b111d" flags="wfNoBorder">
+  <eLabel position="0,0" size="900,90" backgroundColor="#00101a2c" zPosition="-1" />
+  <eLabel position="0,87" size="900,3" backgroundColor="#002795ff" zPosition="1" />
+  <widget name="title" position="40,17" size="820,56" font="Regular;36" halign="left" valign="center" foregroundColor="#00ffffff" backgroundColor="#00101a2c" transparent="1" noWrap="1" />
+  <widget name="config" position="30,115" size="840,300" itemHeight="60" selectionPixmap="@PATH@/images/sel_@RES@.png" font="Regular;30" scrollbarMode="showOnDemand" foregroundColor="#00e6ecf5" foregroundColorSelected="#00ffffff" backgroundColor="#000b111d" transparent="1" zPosition="2" />
+  <eLabel position="0,445" size="900,1" backgroundColor="#00243045" zPosition="1" />
+  <eLabel position="40,470" size="10,30" backgroundColor="#00e53935" zPosition="2" />
+  <widget name="key_red" position="62,462" size="300,46" font="Regular;28" halign="left" valign="center" foregroundColor="#00ffffff" backgroundColor="#000b111d" transparent="1" zPosition="2" />
+  <eLabel position="420,470" size="10,30" backgroundColor="#0043a047" zPosition="2" />
+  <widget name="key_green" position="442,462" size="300,46" font="Regular;28" halign="left" valign="center" foregroundColor="#00ffffff" backgroundColor="#000b111d" transparent="1" zPosition="2" />
+</screen>

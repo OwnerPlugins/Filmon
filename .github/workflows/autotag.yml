@@ -1,11 +1,6 @@
 name: Create Tag and Release on Version Change
 
 on:
-  push:
-    paths:
-      - usr/lib/enigma2/python/Plugins/Extensions/Filmon/__init__.py
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:

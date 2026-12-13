@@ -1,1 +1,4 @@
 __pycache__/
+
+# skin preview renders (tools/preview_skin.py)
+previews/

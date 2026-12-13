@@ -1,0 +1,24 @@
+<!-- Filmon info screen - HYBRID TEMPLATE (1920x1080 base). -->
+<screen name="FilmonInfo" position="0,0" size="1920,1080" backgroundColor="#ff000000" flags="wfNoBorder">
+  <ePixmap pixmap="@PATH@/images/bg_info_@RES@.png" position="0,0" size="1920,1080" zPosition="-10" alphatest="blend" />
+  <widget name="title" position="120,22" size="1300,56" font="Regular;40" halign="left" valign="center" foregroundColor="#00ffffff" backgroundColor="#000a0f1a" transparent="1" noWrap="1" zPosition="2" />
+  <widget source="global.CurrentTime" render="Label" position="1400,25" size="460,50" font="Regular;36" halign="right" valign="center" foregroundColor="#00ffffff" backgroundColor="#000a0f1a" transparent="1" zPosition="2">
+    <convert type="ClockToText">Default</convert>
+  </widget>
+
+  <widget name="text" position="85,215" size="1070,715" font="Regular;30" halign="left" valign="top" foregroundColor="#00e6ecf5" backgroundColor="#000b111d" transparent="1" zPosition="3" />
+
+  <!-- side panel: logo + two "buy me a coffee" QR codes (PayPal / Ko-fi) -->
+  <widget name="poster" position="1445,215" size="200,200" zPosition="4" alphatest="blend" transparent="1" scale="1" />
+  <eLabel position="1250,440" size="590,1" backgroundColor="#00243045" zPosition="3" />
+  <widget name="coffee" position="1230,460" size="630,44" font="Regular;28" halign="center" valign="center" foregroundColor="#00ffc94a" backgroundColor="#000b111d" transparent="1" zPosition="4" />
+  <eLabel position="1269,528" size="246,246" backgroundColor="#00ffffff" zPosition="3" />
+  <widget name="qr_paypal" position="1277,536" size="230,230" zPosition="4" alphatest="off" scale="1" />
+  <widget name="lbl_paypal" position="1269,786" size="246,40" font="Regular;28" halign="center" valign="center" foregroundColor="#00e6ecf5" backgroundColor="#000b111d" transparent="1" zPosition="4" />
+  <eLabel position="1575,528" size="246,246" backgroundColor="#00ffffff" zPosition="3" />
+  <widget name="qr_kofi" position="1583,536" size="230,230" zPosition="4" alphatest="off" scale="1" />
+  <widget name="lbl_kofi" position="1575,786" size="246,40" font="Regular;28" halign="center" valign="center" foregroundColor="#00e6ecf5" backgroundColor="#000b111d" transparent="1" zPosition="4" />
+
+  <widget name="key_ok" position="133,1000" size="150,44" font="Regular;28" halign="left" valign="center" foregroundColor="#00ffffff" backgroundColor="#00060910" transparent="1" zPosition="5" />
+  <widget name="key_scroll" position="379,1000" size="300,44" font="Regular;28" halign="left" valign="center" foregroundColor="#00ffffff" backgroundColor="#00060910" transparent="1" zPosition="5" />
+</screen>

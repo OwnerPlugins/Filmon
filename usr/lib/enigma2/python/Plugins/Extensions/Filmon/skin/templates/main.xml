@@ -1,0 +1,32 @@
+<!-- Filmon main screen - HYBRID TEMPLATE, designed at 1920x1080.
+     Scaled at runtime by lib/skin_scaler.py to HD / FHD / WQHD / UHD.
+     Edit ONLY this file; @PATH@ and @RES@ are filled in by the plugin. -->
+<screen name="FilmonMain" position="0,0" size="1920,1080" backgroundColor="#ff000000" flags="wfNoBorder">
+  <ePixmap pixmap="@PATH@/images/bg_main_@RES@.png" position="0,0" size="1920,1080" zPosition="-10" alphatest="blend" />
+
+  <!-- header -->
+  <widget name="title" position="120,22" size="1000,56" font="Regular;40" halign="left" valign="center" foregroundColor="#00ffffff" backgroundColor="#000a0f1a" transparent="1" noWrap="1" zPosition="2" />
+  <widget source="global.CurrentTime" render="Label" position="1400,8" size="460,50" font="Regular;36" halign="right" valign="center" foregroundColor="#00ffffff" backgroundColor="#000a0f1a" transparent="1" zPosition="2">
+    <convert type="ClockToText">Default</convert>
+  </widget>
+  <widget source="global.CurrentTime" render="Label" position="1400,58" size="460,32" font="Regular;24" halign="right" valign="center" foregroundColor="#009eadc6" backgroundColor="#000a0f1a" transparent="1" zPosition="2">
+    <convert type="ClockToText">Format:%A %d %B %Y</convert>
+  </widget>
+
+  <!-- breadcrumb / current item -->
+  <widget name="name" position="60,118" size="1130,54" font="Regular;32" halign="left" valign="center" foregroundColor="#0027c5ff" backgroundColor="#000a0f1a" transparent="1" noWrap="1" zPosition="2" />
+  <widget name="status" position="1220,118" size="650,54" font="Regular;26" halign="right" valign="center" foregroundColor="#009eadc6" backgroundColor="#000a0f1a" transparent="1" noWrap="1" zPosition="2" />
+
+  <!-- list panel -->
+  <widget name="menulist" position="65,213" size="1110,720" itemHeight="60" selectionPixmap="@PATH@/images/sel_@RES@.png" scrollbarMode="showOnDemand" scrollbarWidth="6" foregroundColor="#00e6ecf5" foregroundColorSelected="#00ffffff" backgroundColor="#000b111d" backgroundColorSelected="#000b111d" transparent="1" enableWrapAround="1" zPosition="3" />
+
+  <!-- side panel -->
+  <widget name="poster" position="1250,215" size="590,443" zPosition="4" alphatest="blend" transparent="1" />
+  <widget name="text" position="1250,695" size="590,250" font="Regular;26" halign="left" valign="top" foregroundColor="#00c9d3e3" backgroundColor="#000b111d" transparent="1" zPosition="4" />
+
+  <!-- footer key hints (chips are drawn in the background bitmap) -->
+  <widget name="key_red" position="112,1000" size="200,44" font="Regular;28" halign="left" valign="center" foregroundColor="#00ffffff" backgroundColor="#00060910" transparent="1" zPosition="5" />
+  <widget name="key_menu" position="435,1000" size="170,44" font="Regular;28" halign="left" valign="center" foregroundColor="#00ffffff" backgroundColor="#00060910" transparent="1" zPosition="5" />
+  <widget name="key_info" position="714,1000" size="220,44" font="Regular;28" halign="left" valign="center" foregroundColor="#00ffffff" backgroundColor="#00060910" transparent="1" zPosition="5" />
+  <widget name="version" position="1420,1000" size="450,44" font="Regular;22" halign="right" valign="center" foregroundColor="#006b7a90" backgroundColor="#00060910" transparent="1" zPosition="5" />
+</screen>

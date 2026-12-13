@@ -1,67 +1,5 @@
 #!/usr/bin/python
 # -*- coding: utf-8 -*-
-
-from json import loads as json_loads
-from os import makedirs, remove
-from os.path import exists, join
-from re import DOTALL, IGNORECASE, compile, search
-from shutil import copy
-from time import sleep
-import random
-import codecs
-import six
-from twisted.web.client import downloadPage, getPage
-from enigma import (
-    RT_HALIGN_LEFT,
-    RT_VALIGN_CENTER,
-    eListboxPythonMultiContent,
-    ePicLoad,
-    eServiceReference,
-    eTimer,
-    getDesktop,
-    gFont,
-    iPlayableService,
-    loadPNG,
-    iServiceInformation
-)
-
-try:
-    from Components.AVSwitch import AVSwitch
-except ImportError:
-    from Components.AVSwitch import eAVControl as AVSwitch
-from Components.ActionMap import ActionMap
-from Components.config import config, ConfigSubsection, ConfigInteger, ConfigYesNo
-from Components.Label import Label
-from Components.MenuList import MenuList
-from Components.MultiContent import MultiContentEntryPixmapAlphaTest, MultiContentEntryText
-from Components.Pixmap import Pixmap
-from Components.ServiceEventTracker import InfoBarBase, ServiceEventTracker
-
-from Screens.InfoBarGenerics import (
-    InfoBarAudioSelection,
-    InfoBarMenu,
-    InfoBarNotifications,
-    InfoBarSeek,
-    InfoBarSubtitleSupport
-)
-from Screens.MessageBox import MessageBox
-from Screens.Screen import Screen
-from Screens.Setup import Setup
-
-from Tools.Directories import SCOPE_PLUGINS, resolveFilename
-
-from six.moves.urllib.request import Request, urlopen
-from urllib3.exceptions import InsecureRequestWarning
-from urllib3 import disable_warnings
-from urllib.parse import urlparse
-from urllib.error import HTTPError
-
-from . import _, __version__
-from .lib import Utils
-from .lib.html_conv import html_unescape
-from .google_translate import trans
-
-
 """
 #########################################################
 #                                                       #
@@ -69,15 +7,13 @@ from .google_translate import trans
 #  Created by Lululla                                   #
 #  License: GPL-3.0-or-later                            #
 #  https://www.gnu.org/licenses/gpl-3.0.html            #
-#  Last Modified: 15:14 - 2025-08-24                    #
 #                                                       #
 #  Features:                                            #
-#    - Access Filmon content                            #
-#    - Browse categories, programs, and videos          #
-#    - Play streaming video                             #
-#    - JSON API integration                             #
-#    - Debug logging                                    #
-#    - User-friendly interface                          #
+#    - Browse Filmon groups and live channels           #
+#    - HLS playback with quality selection              #
+#    - Token auto-refresh and automatic recovery        #
+#    - Hybrid skin: HD / FHD / WQHD / UHD               #
+#    - Non-blocking network I/O                         #
 #                                                       #
 #  Credits:                                             #
 #    - Original development by Lululla                  #
@@ -88,756 +24,945 @@ from .google_translate import trans
 #  please maintain this credit header.                  #
 #########################################################
 """
+from __future__ import absolute_import, print_function
+
+import hashlib
+import random
+import threading
+import time
+from glob import glob
+from json import dumps as json_dumps, loads as json_loads
+from os import makedirs, remove
+from os.path import exists, getsize, join
+from re import DOTALL, IGNORECASE, compile as re_compile, search, sub
+
+import six
+from six.moves.urllib.error import HTTPError
+from six.moves.urllib.request import Request, urlopen
+from twisted.internet.threads import deferToThread
+
+from enigma import (
+    RT_HALIGN_LEFT,
+    RT_VALIGN_CENTER,
+    eListboxPythonMultiContent,
+    ePicLoad,
+    eServiceReference,
+    eTimer,
+    gFont,
+    iPlayableService,
+    loadPNG,
+)
+
+try:
+    from Components.AVSwitch import AVSwitch
+except ImportError:
+    from Components.AVSwitch import eAVControl as AVSwitch
+from Components.ActionMap import ActionMap
+from Components.config import (
+    ConfigInteger,
+    ConfigSubsection,
+    ConfigYesNo,
+    config,
+)
+from Components.Label import Label
+from Components.MenuList import MenuList
+from Components.MultiContent import MultiContentEntryText
+from Components.Pixmap import Pixmap
+from Components.ScrollLabel import ScrollLabel
+from Components.ServiceEventTracker import InfoBarBase, ServiceEventTracker
+
+try:
+    from Components.MultiContent import (
+        MultiContentEntryPixmapAlphaBlend as MultiContentEntryPixmap,
+    )
+except ImportError:
+    from Components.MultiContent import (
+        MultiContentEntryPixmapAlphaTest as MultiContentEntryPixmap,
+    )
+
+from Screens.InfoBarGenerics import (
+    InfoBarAudioSelection,
+    InfoBarMenu,
+    InfoBarNotifications,
+    InfoBarSeek,
+    InfoBarSubtitleSupport,
+)
+from Screens.MessageBox import MessageBox
+from Screens.Screen import Screen
+from Screens.Setup import Setup
+from Tools.Directories import SCOPE_PLUGINS, resolveFilename
+
+from . import _, __version__
+from .google_translate import trans
+from .lib import Utils
+from .lib.html_conv import html_unescape
+from .lib.skin_scaler import get_scaler
+
 __author__ = "Lululla"
 
+# ---------------------------------------------------------------------------
+# constants
+# ---------------------------------------------------------------------------
+PLUGIN_PATH = resolveFilename(SCOPE_PLUGINS, "Extensions/Filmon")
+SKIN_PATH = join(PLUGIN_PATH, "skin")
+TEMPLATES = join(SKIN_PATH, "templates")
+CACHE_DIR = "/tmp/filmon"
+DEBUG_GROUPS = "/tmp/filmon_groups_debug.html"
 
-# global skin_path
-PLUGIN_PATH = resolveFilename(SCOPE_PLUGINS, "Extensions/{}".format('Filmon'))
-TITLE_PLUG = 'Filmon Player'
-DESC_PLUGIN = '..:: Live Filmon by Lululla %s ::.. ' % __version__
-USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/97.0.4692.99 Safari/537.36"
-TMP_IMAGE = '/tmp/filmon/poster.png'
+TITLE_PLUG = "Filmon Player"
+DESC_PLUGIN = "..:: Live Filmon by Lululla %s ::.." % __version__
+
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
+)
+API_BASE = "https://eu-api.filmon.com/api"
+API_TV = "https://api.filmon.com/tv/api"
+APP_ID = "filmontv-plus"
+APP_SECRET = "x2h0pgqq"
+LOGO_URL = "https://static.filmon.com/assets/channels/%s/big_logo.png"
+GROUPS_URL = "http://www.filmon.com/group"
+INIT_URL = (
+    "http://www.filmon.com/tv/api/init?app_android_device_model=GT-N7000"
+    "&app_android_test=false&app_version=2.0.90"
+    "&app_android_device_tablet=true"
+    "&app_android_device_manufacturer=SAMSUNG&app_secret=wis9Ohmu7i"
+    "&app_id=android-native&app_android_api_version=10%20HTTP/1.1"
+    "&channelProvider=ipad&supported_streaming_protocol=livehttp"
+)
+
+SERVICE_TYPE = "4097"
+LEVEL_GROUPS = "groups"
+LEVEL_CHANNELS = "channels"
+
+scaler = get_scaler()
 aspect_manager = Utils.AspectManager()
-disable_warnings(InsecureRequestWarning)
 
-
+# ---------------------------------------------------------------------------
+# configuration
+# ---------------------------------------------------------------------------
 config.plugins.filmon = ConfigSubsection()
 config.plugins.filmon.token_refresh = ConfigYesNo(default=True)
 config.plugins.filmon.token_refresh_interval = ConfigInteger(
     default=45, limits=(30, 300))
+config.plugins.filmon.translate_desc = ConfigYesNo(default=True)
 
 
-try:
-    from twisted.internet import ssl
-    from twisted.internet._sslverify import ClientTLSOptions
-    sslverify = True
-except BaseException:
-    sslverify = False
-
-if sslverify:
-    class SNIFactory(ssl.ClientContextFactory):
-        def __init__(self, hostname=None):
-            self.hostname = hostname
-
-        def getContext(self):
-            ctx = self._contextFactory(self.method)
-            if self.hostname:
-                ClientTLSOptions(self.hostname, ctx)
-            return ctx
+# ---------------------------------------------------------------------------
+# small helpers
+# ---------------------------------------------------------------------------
+def load_skin(template):
+    """Return the hybrid template scaled to the current framebuffer."""
+    return scaler.load(join(TEMPLATES, template), SKIN_PATH)
 
 
-try:
-    if not exists('/tmp/filmon/'):
-        makedirs('/tmp/filmon/')
-        copy(join(PLUGIN_PATH, 'noposter.png'), '/tmp/filmon/poster.png')
-    else:
-        print('/tmp/filmon/ already present')
-except Exception as e:
-    print("Error copying files: {}".format(e))
+def image(name):
+    """Resolution specific bitmap: images/<name>_<hd|fhd|wqhd|uhd>.png"""
+    return join(SKIN_PATH, "images", "%s_%s.png" % (name, scaler.tag))
 
 
-def isStreamlinkAvailable():
+def make_timer(callback):
+    """eTimer that works on both OE-A (timeout.connect) and DreamOS."""
+    timer = eTimer()
     try:
-        from os import popen
-        popen('streamlink --version')
-        return True
-    except BaseException:
-        return False
+        timer._conn = timer.timeout.connect(callback)
+    except AttributeError:
+        timer.callback.append(callback)
+    return timer
 
 
-def isGstPlayerAvailable():
-    return exists("/usr/bin/gstplayer")
+def ensure_cache():
+    if not exists(CACHE_DIR):
+        try:
+            makedirs(CACHE_DIR)
+        except OSError as e:
+            print("[Filmon] cannot create cache dir:", e)
 
 
-# Set the skin path based on the screen resolution
-screenwidth = getDesktop(0).size()
-screen_width = screenwidth.width()  # Save the screen width in a variable
-if screen_width == 2560:
-    skin_path = join(PLUGIN_PATH, 'skin/screen_wqhd.xml')
-elif screen_width == 1920:
-    skin_path = join(PLUGIN_PATH, 'skin/screen_fhd.xml')
-else:
-    skin_path = join(PLUGIN_PATH, 'skin/screen_hd.xml')
-
-skin_info = join(PLUGIN_PATH, 'skin/info/info.xml')
+def clear_cache():
+    """Delete only files created by this plugin."""
+    for f in glob(join(CACHE_DIR, "*")):
+        try:
+            remove(f)
+        except OSError:
+            pass
 
 
-class m2list(MenuList):
-
-    def __init__(self, items):
-        MenuList.__init__(self, items, True, eListboxPythonMultiContent)
-        screen_width = screenwidth.width()
-
-        if screen_width == 2560:
-            self.l.setItemHeight(70)
-            self.l.setFont(0, gFont('Regular', 42))
-        elif screen_width == 1920:
-            self.l.setItemHeight(60)
-            self.l.setFont(0, gFont('Regular', 30))
-        else:
-            self.l.setItemHeight(40)
-            self.l.setFont(0, gFont('Regular', 24))
-
-
-def show_(name, link, img, session, description):
-    res = [(name, link, img, session, description)]
-    page1 = join(PLUGIN_PATH, 'skin/images_new/50x50.png')
-    screen_width = screenwidth.width()
-
-    if screen_width == 2560:
-        icon_pos, icon_size = (5, 5), (60, 60)
-        text_pos, text_size = (110, 0), (1200, 50)
-    elif screen_width == 1920:
-        icon_pos, icon_size = (5, 5), (50, 50)
-        text_pos, text_size = (90, 0), (1000, 50)
-    else:
-        icon_pos, icon_size = (3, 2), (30, 30)
-        text_pos, text_size = (70, 5), (500, 30)
-
-    res.append(
-        MultiContentEntryPixmapAlphaTest(
-            pos=icon_pos,
-            size=icon_size,
-            png=loadPNG(page1)))
-    res.append(MultiContentEntryText(
-        pos=text_pos,
-        size=text_size,
-        font=0,
-        text=name,
-        color=0xA6D1FE,
-        flags=RT_HALIGN_LEFT | RT_VALIGN_CENTER
-    ))
-
-    return res
+def service_ref(url, name):
+    if not url.startswith("http"):
+        url = "http://" + url
+    ref = "%s:0:1:0:0:0:0:0:0:0:%s" % (
+        SERVICE_TYPE, url.replace(":", "%3a").replace(" ", "%20"))
+    sref = eServiceReference(ref)
+    sref.setName(name)
+    return sref
 
 
 def returnIMDB(session, text_clear):
-    """Show IMDB/TMDB information for the content"""
+    """Open TMDB / tmdb / IMDb if installed, otherwise a plain info box."""
     text = html_unescape(text_clear)
-
-    if Utils.is_TMDB and Utils.TMDB:
-        try:
-            session.open(Utils.TMDB.tmdbScreen, text, 0)
-        except Exception as e:
-            print("[DEBUG][XCF] TMDB error:", str(e))
-        return True
-
-    elif Utils.is_tmdb and Utils.tmdb:
-        try:
-            session.open(Utils.tmdb.tmdbScreen, text, 0)
-        except Exception as e:
-            print("[DEBUG][XCF] tmdb error:", str(e))
-        return True
-
-    elif Utils.is_imdb and Utils.imdb:
-        try:
-            Utils.imdb(session, text)
-        except Exception as e:
-            print("[DEBUG][XCF] IMDb error:", str(e))
-        return True
-
+    for flag, module, opener in (
+            (Utils.is_TMDB, Utils.TMDB,
+             lambda m: session.open(m.tmdbScreen, text, 0)),
+            (Utils.is_tmdb, Utils.tmdb,
+             lambda m: session.open(m.tmdbScreen, text, 0)),
+            (Utils.is_imdb, Utils.imdb,
+             lambda m: m(session, text))):
+        if flag and module:
+            try:
+                opener(module)
+                return True
+            except Exception as e:
+                print("[Filmon] info plugin error:", e)
     session.open(MessageBox, text, MessageBox.TYPE_INFO)
     return True
 
 
-def get_session():
-    urlx = 'http://www.filmon.com/tv/api/init?app_android_device_model=GT-N7000&app_android_test=false&app_version=2.0.90&app_android_device_tablet=true&app_android_device_manufacturer=SAMSUNG&app_secret=wis9Ohmu7i&app_id=android-native&app_android_api_version=10%20HTTP/1.1&channelProvider=ipad&supported_streaming_protocol=livehttp'
-    req = Request(urlx)
-    req.add_header('User-Agent', USER_AGENT)
-    req.add_header('Referer', 'http://www.filmon.com/')
-    req.add_header('X-Requested-With', 'XMLHttpRequest')
-    page = urlopen(req, None, 15)
-    contentraw = page.read()
-    content = six.ensure_str(contentraw)
-    x = json_loads(content)
-    session = x["session_key"]
-    if session:
-        print('session: ', str(session))
-        return str(session)
-    else:
-        return 'none'
+# ---------------------------------------------------------------------------
+# Filmon API (all methods are blocking: call them through deferToThread)
+# ---------------------------------------------------------------------------
+class FilmonAPI(object):
+    """Filmon data access.
 
+    Primary: the JSON API used by the current Filmon apps (and Streamlink):
+    POST https://api.filmon.com/tv/api/{init,channels,channel/<id>}.
+    The channel list already carries each channel's group, so the group
+    menu is built from it - the old www.filmon.com/group page now
+    redirects to /v2/group with a different layout.
+    Fallbacks: legacy GET API on eu-api.filmon.com and the HTML page.
+    All methods block: call them through deferToThread.
+    """
+    SESSION_TTL = 240     # seconds
+    CHANNELS_TTL = 900    # seconds
 
-class FilmonSettings(Setup):
-    def __init__(self, session, parent=None):
-        Setup.__init__(
-            self,
-            session,
-            setup="FilmonSettings",
-            plugin="Extensions/Filmon")
-        self.parent = parent
+    _group_re = re_compile(
+        r'class="group-item".*?a href="(.*?)".*?logo" src="(.*?)"'
+        r'.*?title="(.*?)"', DOTALL)
+    _item_re = re_compile(
+        r'class=["\'][^"\']*\bgroup-item\b[^"\']*["\'](.*?)'
+        r'(?=class=["\'][^"\']*\bgroup-item\b|</ul>|$)', DOTALL)
 
-    def keySave(self):
-        Setup.keySave(self)
+    def __init__(self):
+        self._session = None
+        self._session_ts = 0
+        self._lock = threading.Lock()
+        self._channels = []
+        self._channels_ts = 0
+        self._by_group = {}
 
+    # -- transport --------------------------------------------------------
+    @staticmethod
+    def fetch(url, timeout=15, ajax=True, data=None):
+        """GET (or POST json when data is given). ajax=False makes the
+        request look like a browser page load."""
+        headers = {"User-Agent": USER_AGENT,
+                   "Referer": "https://www.filmon.com/"}
+        body = None
+        if data is not None:
+            body = six.ensure_binary(json_dumps(data))
+            headers["Content-Type"] = "application/json"
+            headers["Accept"] = "application/json"
+        elif ajax:
+            headers["X-Requested-With"] = "XMLHttpRequest"
+        else:
+            headers["Accept"] = ("text/html,application/xhtml+xml,"
+                                 "application/xml;q=0.9,*/*;q=0.8")
+            headers["Accept-Language"] = "en-US,en;q=0.8"
+        req = Request(url, data=body, headers=headers)
+        return urlopen(req, timeout=timeout).read()
 
-class filmon(Screen):
-    def __init__(self, session):
-        self.session = session
+    def get_json(self, url, timeout=15, data=None):
+        return json_loads(six.ensure_str(
+            self.fetch(url, timeout, data=data)))
 
-        with codecs.open(skin_path, "r", encoding="utf-8") as f:
-            self.skin = f.read()
-        Screen.__init__(self, session)
-        self.menulist = []
-        self.setTitle(TITLE_PLUG)
-        self['menulist'] = m2list([])
-        self['red'] = Label(_('Exit'))
-        self['name'] = Label('Loading data... Please wait')
-        self['text'] = Label()
-        self['poster'] = Pixmap()
-        self.picload = ePicLoad()
-        self.picfile = ''
-        self.dnfile = 'False'
-        self.currentList = 'menulist'
-        self.loading_ok = False
-        self['actions'] = ActionMap(
-            ['OkCancelActions',
-             'ColorActions',
-             'DirectionActions',
-             'ChannelSelectEPGActions',
-             'MenuActions'],
-            {
-                'up': self.up,
-                'down': self.down,
-                'left': self.left,
-                'right': self.right,
-                'ok': self.ok,
-                'cancel': self.exit,
-                'info': self.infohelp,
-                "menu": self.open_settings,
-                'red': self.exit
-            }, -1
-        )
+    # -- session ----------------------------------------------------------
+    def session_key(self, force=False):
+        with self._lock:
+            fresh = time.time() - self._session_ts < self.SESSION_TTL
+            if self._session and fresh and not force:
+                return self._session
+            key = None
+            try:
+                key = self.get_json(API_TV + "/init", data={
+                    "app_id": APP_ID, "app_secret": APP_SECRET,
+                    "session_key": None}).get("session_key")
+            except Exception as e:
+                print("[Filmon] init (api.filmon.com) error:", e)
+            if not key:
+                try:
+                    key = self.get_json(INIT_URL).get("session_key")
+                except Exception as e:
+                    print("[Filmon] init (legacy) error:", e)
+            self._session = str(key) if key else None
+            self._session_ts = time.time()
+            print("[Filmon] new session:", self._session)
+            return self._session
 
-        self.onLayoutFinish.append(self.downxmlpage)
+    def _call(self, path, legacy=None):
+        """POST api.filmon.com/tv/api/<path>, then the legacy GET url
+        (legacy is a template with %s for the session key). On 401/403
+        the session is renewed once and everything is retried."""
+        last = IOError("no Filmon session")
+        for attempt in (0, 1):
+            key = self.session_key(force=bool(attempt))
+            if not key:
+                break
+            tries = [(API_TV + "/" + path, {"session_key": key})]
+            if legacy:
+                tries.append((legacy % key, None))
+            for url, data in tries:
+                try:
+                    return self.get_json(url, data=data)
+                except Exception as e:
+                    print("[Filmon] %s -> %s" % (url.split("?")[0], e))
+                    last = e
+            if not (isinstance(last, HTTPError) and
+                    last.code in (401, 403)):
+                break
+        raise last
 
-    def open_settings(self):
-        self.session.open(FilmonSettings)
+    # -- catalogue --------------------------------------------------------
+    @staticmethod
+    def _channel_item(ch):
+        cid = str(ch.get("id", ""))
+        group = ch.get("group") or ""
+        if isinstance(group, dict):
+            group = group.get("title") or group.get("group") or ""
+        img = (ch.get("big_logo") or ch.get("logo") or
+               ch.get("extra_big_logo") or LOGO_URL % cid)
+        return {
+            "id": cid,
+            "name": html_unescape(ch.get("title", "") or "").strip(),
+            "img": img.replace("\\", ""),
+            "desc": ch.get("description", "") or "",
+            "group": html_unescape(str(group)).strip() or "Other",
+        }
 
-    def infohelp(self):
-        self.session.open(FilmonInfo)
+    def channels(self):
+        if self._channels and \
+                time.time() - self._channels_ts < self.CHANNELS_TTL:
+            return self._channels
+        data = self._call(
+            "channels",
+            legacy="http://www.filmon.com/tv/api/channels?session_key=%s")
+        if isinstance(data, dict):
+            data = data.get("channels") or data.get("data") or []
+        out = [self._channel_item(c) for c in data or []
+               if isinstance(c, dict) and c.get("id")]
+        out = [c for c in out if c["name"]]
+        if out:
+            self._channels, self._channels_ts = out, time.time()
+            by_group = {}
+            for c in out:
+                by_group.setdefault(c["group"], []).append(c)
+            self._by_group = by_group
+        print("[Filmon] channels from API:", len(out))
+        return out
 
-    def up(self):
+    def groups(self):
+        """Groups built from the channel list; old page/API as fallback."""
         try:
-            self[self.currentList].up()
-            self.auswahl = self['menulist'].getCurrent()[0][0]
-            self['name'].setText(self.auswahl)
-            self.load_poster()
+            chans = self.channels()
         except Exception as e:
-            print(e)
+            print("[Filmon] channel list error:", e)
+            chans = []
+        if chans:
+            order = []
+            for c in chans:
+                if c["group"] not in order:
+                    order.append(c["group"])
+            return [{"id": "g:" + g, "name": g,
+                     "img": self._by_group[g][0]["img"],
+                     "desc": _("Channels: %d") % len(self._by_group[g])}
+                    for g in order]
+        return self._legacy_groups()
 
-    def down(self):
+    def _legacy_groups(self):
+        html = ""
         try:
-            self[self.currentList].down()
-            self.auswahl = self['menulist'].getCurrent()[0][0]
-            self['name'].setText(str(self.auswahl))
-            self.load_poster()
+            html = six.ensure_str(self.fetch(GROUPS_URL, ajax=False),
+                                  errors="ignore")
         except Exception as e:
-            print(e)
+            print("[Filmon] group page error:", e)
+        out = self._parse_groups(html)
+        if not out:
+            print("[Filmon] no groups in HTML (%d bytes), dump: %s"
+                  % (len(html), DEBUG_GROUPS))
+            try:
+                with open(DEBUG_GROUPS, "w") as f:
+                    f.write(html)
+            except Exception:
+                pass
+            out = self._api_groups()
+        print("[Filmon] legacy groups found:", len(out))
+        return out
 
-    def left(self):
-        try:
-            self[self.currentList].pageUp()
-            self.auswahl = self['menulist'].getCurrent()[0][0]
-            self['name'].setText(self.auswahl)
-            self.load_poster()
-        except Exception as e:
-            print(e)
+    def _parse_groups(self, html):
+        start = html.find('<ul class="group-channels"')
+        end = html.find('<div id="footer">', max(start, 0))
+        block = html[start:end] if start >= 0 and end > start else html
+        out, seen = [], set()
 
-    def right(self):
-        try:
-            self[self.currentList].pageDown()
-            self.auswahl = self['menulist'].getCurrent()[0][0]
-            self['name'].setText(self.auswahl)
-            self.load_poster()
-        except Exception as e:
-            print(e)
+        def add(url, img, name):
+            img = (img or "").replace("\\", "")
+            m = search(r"/groups/(\d+)/", img) or \
+                search(r"/group/(\d+)", url or "")
+            gid = m.group(1) if m else (url or "").rstrip("/").split("/")[-1]
+            name = html_unescape(sub(r"<[^>]+>|\s+", " ", name or "")).strip()
+            if gid and name and gid not in seen:
+                seen.add(gid)
+                out.append({"id": gid, "name": name, "img": img,
+                            "desc": ""})
 
-    def downxmlpage(self):
-        url = b'http://www.filmon.com/group'
-        getPage(url).addCallback(self._gotPageLoad).addErrback(self.errorLoad)
+        # 1) the historical, strict pattern
+        for url, img, name in self._group_re.findall(block):
+            add(url, img, name)
+        if out:
+            return out
+        # 2) tolerant: any element with a "group-item" class, any attr order
+        for chunk in self._item_re.findall(html):
+            href = search(r'href=["\']([^"\']+)', chunk)
+            img = search(r'<img[^>]+?src=["\']([^"\']+)', chunk)
+            title = (search(r'title=["\']([^"\']+)', chunk) or
+                     search(r'alt=["\']([^"\']+)', chunk))
+            add(href and href.group(1), img and img.group(1),
+                title.group(1) if title else chunk.split(">", 1)[-1])
+        return out
 
-    def errorLoad(self):
-        self['name'].setText(_('Try again later ...'))
+    def _api_groups(self):
+        out = []
+        for tpl in ("http://www.filmon.com/tv/api/groups?session_key=%s",
+                    API_BASE + "/groups?session_key=%s"):
+            try:
+                data = self.get_json(tpl % self.session_key())
+            except Exception as e:
+                print("[Filmon] groups api error:", e)
+                continue
+            if isinstance(data, dict):
+                data = data.get("groups") or data.get("data") or []
+            for g in data or []:
+                if not isinstance(g, dict):
+                    continue
+                gid = str(g.get("group_id") or g.get("id") or "")
+                name = (g.get("group") or g.get("title") or
+                        g.get("name") or "")
+                img = (g.get("logo_148x148_uri") or g.get("big_logo") or
+                       g.get("logo") or "")
+                if gid and name:
+                    out.append({"id": gid, "name": html_unescape(name),
+                                "img": img.replace("\\", ""), "desc": ""})
+            if out:
+                break
+        return out
 
-    def _gotPageLoad(self, data):
-        self.selection = ''
-        self.index = 'group'
-        self.category_list = []
-        self.current_list_items = []
+    def _numeric_group_id(self, slug):
+        html = six.ensure_str(
+            self.fetch("http://www.filmon.com/group/%s" % slug),
+            errors="ignore")
+        m = search(r'<meta[^>]+property=["\']og:image["\'][^>]+'
+                   r'content=["\']([^"\']+)["\']', html, IGNORECASE)
+        if m:
+            m = search(r"/groups/(\d+)/", m.group(1))
+        return m.group(1) if m else None
 
-        global sessionx
-        sessionx = get_session()
-        page_content = six.ensure_str(data)
-        try:
-            start = page_content.find('<ul class="group-channels"', 0)
-            end = page_content.find('<div id="footer">', start)
-        except BaseException:
-            start = page_content.find(b'<ul class="group-channels"', 0)
-            end = page_content.find(b'<div id="footer">', start)
-
-        content_block = page_content[start:end]
-
-        regex = r'class="group-item".*?a href="(.*?)".*?logo" src="(.*?)".*?title="(.*?)"'
-        matches = compile(regex, DOTALL).findall(content_block)
-
-        for url, img, name in matches:
-            img = img.replace('\\', '')
-            # Extract the group's numeric ID from the image URL (e.g.,
-            # /groups/5/big_logo.png)
-            match_id = search(r'/groups/(\d+)/', img)
-            if match_id:
-                group_id = match_id.group(1)   # ID numerico, es. "5"
-                print(f"[DEBUG] Gruppo: {name} -> ID: {group_id}")
-            else:
-                # fallback: use the last part of the URL (slug) if not found
-                group_id = url.split('/')[-1]
-                print(f"[DEBUG] Gruppo: {name} -> slug: {group_id}")
-
-            # We store the numeric ID (or slug) as "link"
-            self.category_list.append(show_(name, group_id, img, sessionx, ''))
-            self.current_list_items = [(item[0], item[1])
-                                       for item in self.category_list]
-
-        self['menulist'].l.setList(self.category_list)
-        self['menulist'].moveToIndex(0)
-        self['name'].setText('Select')
-        self.selection = self['menulist'].getCurrent()[0][0]
-        self['name'].setText(self.selection)
-        self.load_poster()
-
-    def onHlsSelected(self, selected_url, channelID, index, currentList):
-        if selected_url:
-            print(f"[DEBUG] URL selected by user: {selected_url}")
-            self.play_that_shit(
-                selected_url,
-                channelID,
-                'hls',
-                index,
-                currentList)
-
-    def load_group_channels(self, group_id):
-        self.selection = ''
-        self.index = 'cat'
-        self.category_list = []
-        self.id = ''
-
-        session = get_session()
-        if not session:
-            self['name'].setText(_('Session error, try again later ...'))
-            return
-
-        # If group_id is not numeric (e.g. slug), try to get the numeric ID via
-        # lookup API
+    def group_channels(self, group_id):
+        group_id = str(group_id)
+        if group_id.startswith("g:"):
+            name = group_id[2:]
+            if name not in self._by_group:
+                self.channels()
+            return list(self._by_group.get(name, []))
         if not group_id.isdigit():
-            # We could make an extra call to resolve the slug, but it's easier to use the HTML fallback.
-            # For now, if it's not numeric, we use the old parsing method (which no longer works, though).
-            # Instead, we look up the numeric ID from the group's HTML page
-            # (like we did before).
-            numeric_id = self.extract_numeric_group_id_from_url(
-                f"http://www.filmon.com/group/{group_id}")
-            if numeric_id:
-                group_id = numeric_id
-            else:
-                self['name'].setText(_('Cannot find group ID'))
-                return
+            group_id = self._numeric_group_id(group_id)
+            if not group_id:
+                raise IOError("cannot resolve group id")
+        data = self._call("group/%s" % group_id,
+                          legacy=API_BASE + "/group/" + group_id +
+                          "?session_key=%s")
+        return [self._channel_item(c) for c in data.get("channels", [])
+                if isinstance(c, dict)]
 
-        api_url = f'https://eu-api.filmon.com/api/group/{group_id}?session_key={session}'
-        try:
-            headers = {
-                'User-Agent': USER_AGENT,
-                'Referer': 'http://www.filmon.com',
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-            req = Request(api_url, headers=headers)
-            response = urlopen(req, timeout=15)
-            data = json_loads(response.read().decode('utf-8'))
-            channels = data.get('channels', [])
+    # -- streams ----------------------------------------------------------
+    def hls_streams(self, channel_id):
+        data = self._call("channel/%s" % channel_id,
+                          legacy=API_BASE + "/channel/" + str(channel_id) +
+                          "?session_key=%s")
+        streams = data.get("streams", []) or []
+        if isinstance(streams, dict):
+            streams = list(streams.values())
+        out = []
+        for st in streams:
+            if not isinstance(st, dict):
+                continue
+            url = (st.get("url") or "").replace("\\", "")
+            if not url.startswith("http"):
+                continue
+            name, quality = st.get("name", ""), st.get("quality", "")
+            label = "%s (%s)" % (name, quality) if name and quality \
+                else (name or str(quality).capitalize() or "HLS")
+            out.append({"url": url, "name": label,
+                        "quality": (self.quality_of(url) or
+                                    str(quality).lower()),
+                        "hls": "m3u8" in url})
+        hls = [st for st in out if st["hls"]]
+        out = hls or out
+        if not out:
+            fb = self._fallback(channel_id, streams, "low")
+            if fb:
+                out.append({"url": fb, "name": "Fallback (low)",
+                            "quality": "low", "hls": True})
+        return out
 
-            if not channels:
-                self['name'].setText(_('No channels found'))
-                return
+    def stream_url(self, channel_id, quality="high"):
+        """Fresh stream url for a channel, preferring the given quality."""
+        streams = self.hls_streams(channel_id)
+        for st in streams:
+            if st["quality"] == quality:
+                return st["url"]
+        return streams[0]["url"] if streams else None
 
-            for channel in channels:
-                channel_id = str(channel.get('id', ''))
-                title = channel.get('title', '')
-                description = channel.get('description', '')
-                img = channel.get('big_logo', '') or channel.get('logo', '')
-                if img:
-                    img = img.replace('\\', '')
-                self.category_list.append(
-                    show_(title, channel_id, img, session, description))
-                self.current_list_items = [
-                    (item[0], item[1]) for item in self.category_list]
+    @staticmethod
+    def quality_of(url):
+        m = search(r"\.(high|low)\.stream", url or "")
+        return m.group(1) if m else None
 
-            self['menulist'].l.setList(self.category_list)
-            self['menulist'].moveToIndex(0)
-            self.selection = self['menulist'].getCurrent()[0][0]
-            self['name'].setText(str(self.selection))
-            self.load_poster()
-
-        except Exception as e:
-            print(f"[DEBUG] API group error: {e}")
-            self['name'].setText(_('Error loading channels'))
-
-    def extract_numeric_group_id_from_url(self, url):
-        """Visits the group page and returns the numeric ID found in the og:image meta"""
-        try:
-            req = Request(url)
-            req.add_header('User-Agent', USER_AGENT)
-            req.add_header('Referer', 'http://www.filmon.com/')
-            req.add_header('X-Requested-With', 'XMLHttpRequest')
-            page = urlopen(req, timeout=15)
-            html = page.read().decode('utf-8', errors='ignore')
-            match = search(
-                r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']',
-                html,
-                IGNORECASE)
-            if match:
-                image_url = match.group(1)
-                id_match = search(r'/groups/(\d+)/', image_url)
-                if id_match:
-                    return id_match.group(1)
-        except Exception as e:
-            print(f"[DEBUG] extract_numeric_group_id error: {e}")
+    @staticmethod
+    def _fallback(channel_id, streams, quality):
+        for st in streams:
+            url = st.get("url", "") or ""
+            if "id=" in url:
+                token = url.split("id=")[1].split("&")[0].split("/")[0]
+                return ("http://edge%d.filmon.com/live/%s.%s.stream/"
+                        "playlist.m3u8?id=%s" % (random.randint(1300, 1400),
+                                                 channel_id, quality, token))
         return None
 
-    def ok(self):
-        try:
-            current_index = self['menulist'].getCurrent()
-            if not current_index:
-                return
+    # -- artwork ----------------------------------------------------------
+    def download_image(self, url):
+        ensure_cache()
+        name = hashlib.md5(six.ensure_binary(url)).hexdigest()
+        path = join(CACHE_DIR, name)
+        if not (exists(path) and getsize(path) > 0):
+            data = self.fetch(url, timeout=8)
+            with open(path, "wb") as f:
+                f.write(data)
+        return path
 
-            if self.index == 'cat':
-                channel_id = current_index[0][1]
-                print('Channel ID:', channel_id)
-                session = get_session()
-                if session:
-                    url = f'https://eu-api.filmon.com/api/channel/{channel_id}?session_key={session}'
-                    self.get_rtmp(url, channel_id)
 
-            elif self.index == 'group':
-                group_id = current_index[0][1]
-                print('Group ID:', group_id)
-                self.load_group_channels(group_id)
+API = FilmonAPI()
 
-        except Exception as e:
-            print("Error:", str(e))
 
-    def get_rtmp(self, url, channel_id):
-        try:
-            headers = {
-                'User-Agent': USER_AGENT,
-                'Referer': 'http://www.filmon.com',
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-            req = Request(url, headers=headers)
-            response = urlopen(req, timeout=20)
-            contentraw = response.read()
-            content = contentraw.decode('utf-8')
-            data = json_loads(content)
+# ---------------------------------------------------------------------------
+# list widget
+# ---------------------------------------------------------------------------
+class FilmonList(MenuList):
+    ITEM_H = 60
 
-            hls_streams = []
-            streams = data.get('streams', [])
+    def __init__(self, width_fhd=1110):
+        MenuList.__init__(self, [], True, eListboxPythonMultiContent)
+        self.width_fhd = width_fhd
+        self.l.setItemHeight(scaler.px(self.ITEM_H))
+        self.l.setFont(0, gFont("Regular", scaler.font(32)))
+        self._icons = {}
 
-            for stream in streams:
-                stream_url = stream.get('url', '')
-                stream_name = stream.get('name', '')
-                quality = stream.get('quality', '')
-                print(
-                    f"[DEBUG] Stream found: {stream_name} - Quality: {quality} - URL: {stream_url}")
+    def icon(self, kind):
+        if kind not in self._icons:
+            self._icons[kind] = loadPNG(image("ico_" + kind))
+        return self._icons[kind]
 
-                if '.m3u8' in stream_url:
-                    clean_url = stream_url.replace('\\', '')
-                    if stream_name and quality:
-                        display_name = "%s (%s)" % (stream_name, quality)
-                    else:
-                        display_name = "HLS Stream"
-                    hls_streams.append(
-                        {'url': clean_url, 'name': display_name})
+    def build(self, item, kind):
+        h = scaler.px(self.ITEM_H)
+        ico = scaler.px(40)
+        text_x = scaler.px(76)
+        return [
+            item,
+            MultiContentEntryPixmap(
+                pos=(scaler.px(18), (h - ico) // 2), size=(ico, ico),
+                png=self.icon(kind)),
+            MultiContentEntryText(
+                pos=(text_x, 0),
+                size=(scaler.px(self.width_fhd) - text_x - scaler.px(20), h),
+                font=0, text=item["name"], color=0xE6ECF5,
+                color_sel=0xFFFFFF, flags=RT_HALIGN_LEFT | RT_VALIGN_CENTER),
+        ]
 
-            current_index = self['menulist'].getSelectedIndex()
-            current_list = self.current_list_items
+    def set_items(self, items, kind, index=0):
+        self.l.setList([self.build(i, kind) for i in items])
+        if items:
+            self.moveToIndex(min(index, len(items) - 1))
 
-            if hls_streams:
-                if len(hls_streams) > 1:
-                    self.session.openWithCallback(
-                        lambda selected: self.onHlsSelected(
-                            selected,
-                            channel_id,
-                            current_index,
-                            current_list),
-                        HlsSelectionScreen,
-                        hls_streams,
-                        title=_("Select stream quality"))
-                else:
-                    self.play_that_shit(
-                        str(hls_streams[0]['url']),
-                        channel_id,
-                        'hls',
-                        current_index,
-                        current_list
-                    )
+    def current_item(self):
+        cur = self.getCurrent()
+        return cur[0] if cur else None
 
-        except Exception as ex:
-            print("Error reading API data:", ex)
 
-    def fallback_hls(self, channel_id, streams):
-        token = None
-        # Extract token from the first URL that contains 'id='
-        for stream in streams:
-            url = stream.get('url', '')
-            if 'id=' in url:
-                token = url.split('id=')[1].split('&')[0].split('/')[0]
-                break
+# ---------------------------------------------------------------------------
+# screens
+# ---------------------------------------------------------------------------
+class FilmonSettings(Setup):
+    def __init__(self, session, parent=None):
+        Setup.__init__(self, session, setup="FilmonSettings",
+                       plugin="Extensions/Filmon")
+        self.parent = parent
 
-        if token:
-            base_url = "http://edge%s.filmon.com/live/%s.%s.stream/playlist.m3u8?id=%s"
-            edge_server = random.randint(1300, 1400)
 
-            hls_urls = [
-                {'url': base_url % (edge_server, channel_id, 'high', token), 'name': 'High Quality'},
-                {'url': base_url % (edge_server, channel_id, 'low', token), 'name': 'Low Quality'}
-            ]
+class FilmonMain(Screen):
+    # NOTE: Screen is a dict - never shadow dict methods (items, keys,
+    # values, get, ...) with attributes, enigma2 calls them on close.
 
-            fallback_url = hls_urls[1]['url']  # Low quality
-            print('Fallback HLS URL:', fallback_url)
-            self.play_that_shit(str(fallback_url), channel_id, 'hls')
+    def __init__(self, session):
+        self.skin = load_skin("main.xml")
+        Screen.__init__(self, session)
+        self.setTitle(TITLE_PLUG)
+
+        self["title"] = Label(TITLE_PLUG)
+        self["name"] = Label(_("Loading data... Please wait"))
+        self["status"] = Label("")
+        self["text"] = Label("")
+        self["poster"] = Pixmap()
+        self["menulist"] = FilmonList()
+        self["key_red"] = Label(_("Exit"))
+        self["key_menu"] = Label(_("Settings"))
+        self["key_info"] = Label(_("Info"))
+        self["version"] = Label("v%s  ·  by Lululla" % __version__)
+
+        self.level = LEVEL_GROUPS
+        self.groups = []
+        self.entries = []
+        self.group_index = 0
+        self.current_group = ""
+        self.busy = False
+        self._poster_token = None
+        self._picload = ePicLoad()
+        self._side_timer = make_timer(self.update_side_panel)
+
+        self["actions"] = ActionMap(
+            ["OkCancelActions", "ColorActions", "DirectionActions",
+             "ChannelSelectEPGActions", "EPGSelectActions", "MenuActions"],
+            {
+                "up": lambda: self.move("up"),
+                "down": lambda: self.move("down"),
+                "left": lambda: self.move("pageUp"),
+                "right": lambda: self.move("pageDown"),
+                "ok": self.ok,
+                "cancel": self.back,
+                "red": self.exit,
+                "info": lambda: self.session.open(FilmonInfo),
+                "menu": lambda: self.session.open(FilmonSettings),
+            }, -1)
+
+        self.onLayoutFinish.append(self.load_groups)
+        self.onClose.append(self.stop_timers)
+
+    # -- helpers ----------------------------------------------------------
+    def stop_timers(self):
+        self._side_timer.stop()
+
+    def run(self, label, func, callback, *args):
+        """Run blocking func(*args) in a thread, callback on the GUI loop."""
+        if self.busy:
+            return
+        self.busy = True
+        self["status"].setText(label)
+
+        def done(result):
+            self.busy = False
+            callback(result)
+
+        def failed(failure):
+            self.busy = False
+            print("[Filmon] error:", failure.getErrorMessage())
+            self["status"].setText(_("Network error, try again later"))
+
+        deferToThread(func, *args).addCallbacks(done, failed)
+
+    def show_list(self, items, kind, index=0):
+        self.entries = items
+        self["menulist"].set_items(items, kind, index)
+        self.on_selection()
+
+    # -- loading ----------------------------------------------------------
+    def load_groups(self):
+        if self.groups:
+            self.level = LEVEL_GROUPS
+            self.show_list(self.groups, "group", self.group_index)
+            return
+        self.run(_("Loading groups..."), API.groups, self._groups_loaded)
+
+    def _groups_loaded(self, groups):
+        self.groups = groups
+        self.level = LEVEL_GROUPS
+        if not groups:
+            self["name"].setText(_("No groups found"))
+            self["status"].setText(_("Try again later ..."))
+            return
+        self.show_list(groups, "group")
+
+    def load_channels(self, group):
+        self.group_index = self["menulist"].getSelectedIndex()
+        self.current_group = group["name"]
+        self.run(_("Loading channels..."), API.group_channels,
+                 self._channels_loaded, group["id"])
+
+    def _channels_loaded(self, channels):
+        if not channels:
+            self["status"].setText(_("No channels found"))
+            return
+        self.level = LEVEL_CHANNELS
+        self.show_list(channels, "channel")
+
+    # -- navigation -------------------------------------------------------
+    def move(self, direction):
+        getattr(self["menulist"], direction)()
+        self.on_selection()
+
+    def on_selection(self):
+        item = self["menulist"].current_item()
+        if not item:
+            return
+        idx = self["menulist"].getSelectedIndex() + 1
+        if self.level == LEVEL_CHANNELS:
+            self["name"].setText("%s  ›  %s" % (
+                self.current_group, item["name"]))
+            self["status"].setText(
+                _("Channel %d / %d") % (idx, len(self.entries)))
         else:
-            print("Token not found for fallback")
-            self.session.open(
-                MessageBox,
-                _("Could not get stream token"),
-                MessageBox.TYPE_INFO
-            )
+            self["name"].setText(item["name"])
+            self["status"].setText(
+                _("Group %d / %d") % (idx, len(self.entries)))
+        self["text"].setText("")
+        # debounce: poster + translation only once the cursor rests
+        self._side_timer.start(250, True)
 
-    def play_that_shit(
-            self,
-            url,
-            channel_id,
-            stream_type,
-            index=None,
-            current_list=None):
+    def ok(self):
+        item = self["menulist"].current_item()
+        if not item or self.busy:
+            return
+        if self.level == LEVEL_GROUPS:
+            self.load_channels(item)
+        else:
+            self.run(_("Opening stream..."), API.hls_streams,
+                     lambda s: self._streams_loaded(item, s), item["id"])
 
-        if index is None:
-            index = self['menulist'].getSelectedIndex()
+    def _streams_loaded(self, item, streams):
+        self.on_selection()
+        if not streams:
+            self.session.open(MessageBox, _("No playable stream found"),
+                              MessageBox.TYPE_INFO, timeout=5)
+        elif len(streams) == 1:
+            self.play(streams[0])
+        else:
+            self.session.openWithCallback(
+                lambda st: st and self.play(st), FilmonQuality, streams)
 
-        if current_list is None:
-            current_list = self.current_list_items
-
-        selected_item = current_list[index]
-        name = selected_item[0][0]
-
-        self.channelID = channel_id
-        self.current_channel_url = url
-        self.current_stream_url = url
-        print(f"[DEBUG] URL which will be passed to the player: {url}")
-        print(f"[DEBUG] Channel ID: {channel_id} - Stream type: {stream_type}")
+    def play(self, stream):
         self.session.open(
-            Playstream2,
-            name,
-            url,
-            channel_id,
-            stream_type,
-            index,
-            current_list
-        )
+            FilmonPlayer, self.entries, self["menulist"].getSelectedIndex(),
+            stream["url"], stream.get("quality") or "high")
+
+    def back(self):
+        if self.level == LEVEL_CHANNELS:
+            self.load_groups()
+        else:
+            self.exit()
 
     def exit(self):
-        if self.index == 'group':
-            Utils.deletetmp()
-            self.close()
-        elif self.index == 'cat':
-            self.downxmlpage()
+        clear_cache()
+        self.close()
 
-    def load_poster(self):
-        current_item = self['menulist'].getCurrent()
-        if not current_item:
+    # -- side panel -------------------------------------------------------
+    def update_side_panel(self):
+        item = self["menulist"].current_item()
+        if not item:
             return
-
-        # Set description if in category view
-        if self.index == 'cat':
-            description = current_item[0][4]
-            # Translate title and explanation
-            translated_explanation = trans(description)
-            self['text'].setText(translated_explanation)
+        token = object()
+        self._poster_token = token
+        desc = item.get("desc", "")
+        if desc and self.level == LEVEL_CHANNELS and \
+                config.plugins.filmon.translate_desc.value:
+            deferToThread(trans, desc).addCallbacks(
+                lambda t: self._poster_token is token and
+                self["text"].setText(t or desc),
+                lambda f: self["text"].setText(desc))
         else:
-            self['text'].setText('')
+            self["text"].setText(desc)
 
-        pixmap_url = current_item[0][2]
-        if pixmap_url and pixmap_url.lower() not in ("", "n/a", "null"):
-            if 'http' not in pixmap_url:
-                self.poster_resize(TMP_IMAGE)
-                return
-            else:
-                try:
-                    pixmap_url = six.ensure_binary(pixmap_url)
-                    if pixmap_url.startswith(b"https") and sslverify:
-                        parsed_uri = urlparse(pixmap_url)
-                        domain = parsed_uri.hostname
-                        sni_factory = SNIFactory(domain)
-                        downloadPage(
-                            pixmap_url,
-                            TMP_IMAGE,
-                            sni_factory,
-                            timeout=5).addCallback(
-                            self.downloadPic,
-                            TMP_IMAGE).addErrback(
-                            self.downloadError)
+        url = item.get("img", "")
+        if url.startswith("http"):
+            deferToThread(API.download_image, url).addCallbacks(
+                lambda p: self._poster_token is token and self.show_poster(p),
+                lambda f: self.show_poster(image("noposter")))
+        else:
+            self.show_poster(image("noposter"))
 
-                    else:
-                        downloadPage(
-                            pixmap_url,
-                            TMP_IMAGE).addCallback(
-                            self.downloadPic,
-                            TMP_IMAGE).addErrback(
-                            self.downloadError)
-
-                except Exception as ex:
-                    print("Error: can't find file or read data", ex)
-
-    def downloadPic(self, data, pictmp):
-        if exists(pictmp):
-            try:
-                self.poster_resize(pictmp)
-            except Exception as ex:
-                print("* error ** %s" % ex)
-                self.poster_resize(TMP_IMAGE)
-
-    def downloadError(self, png):
+    def show_poster(self, path):
+        widget = self["poster"]
+        if not widget.instance or not exists(path):
+            return
+        size = widget.instance.size()
         try:
-            if exists(png):
-                self.poster_resize(TMP_IMAGE)
-        except Exception as ex:
-            self.poster_resize(TMP_IMAGE)
-            print('exe downloadError', ex)
-
-    def poster_resize(self, png_path):
-        self['poster'].hide()
-
-        if not exists(png_path):
-            return
-
-        size = self['poster'].instance.size()
-        self.picload = ePicLoad()
-        scale = AVSwitch().getFramebufferScale()
-
-        self.picload.setPara(
-            [size.width(), size.height(), scale[0], scale[1], 0, 1, '#00000000'])
-
-        if exists('/var/lib/dpkg/status'):
-            self.picload.startDecode(png_path, False)
-        else:
-            self.picload.startDecode(png_path, 0, 0, False)
-
-        ptr = self.picload.getData()
+            fb = AVSwitch().getFramebufferScale()
+        except Exception:
+            fb = (1, 1)
+        self._picload.setPara([size.width(), size.height(), fb[0], fb[1],
+                               0, 1, "#00000000"])
+        try:
+            if exists("/var/lib/dpkg/status"):  # DreamOS
+                self._picload.startDecode(path, False)
+            else:
+                self._picload.startDecode(path, 0, 0, False)
+            ptr = self._picload.getData()
+        except Exception as e:
+            print("[Filmon] poster decode:", e)
+            ptr = None
         if ptr is not None:
-            self['poster'].instance.setPixmap(ptr)
-            self['poster'].show()
+            widget.instance.setPixmap(ptr)
+            widget.show()
+        elif path != image("noposter"):
+            self.show_poster(image("noposter"))
 
 
-class HlsSelectionScreen(Screen):
-    def __init__(self, session, hls_urls, title=_("Select stream quality")):
+# keep the old class name importable for third-party callers
+filmon = FilmonMain
+
+
+class FilmonQuality(Screen):
+    """Choose between the HLS variants Filmon offers for a channel."""
+
+    def __init__(self, session, streams, title=None):
+        self.skin = load_skin("quality.xml")
         Screen.__init__(self, session)
-        self.skinName = ["HlsSelectionScreen", "Setup"]
-        self.setTitle(title)
-        self.hls_urls = hls_urls
-
+        self.setTitle(title or _("Select stream quality"))
+        self["title"] = Label(title or _("Select stream quality"))
         self["key_red"] = Label(_("Cancel"))
-        self["key_green"] = Label(_("OK"))
+        self["key_green"] = Label(_("Play"))
+        self["config"] = FilmonList(width_fhd=840)
+        self.streams = streams
+        # enigma2 exec()s onLayoutFinish entries that are not bound
+        # methods: never append a lambda here
+        self.onLayoutFinish.append(self.fill_list)
         self["actions"] = ActionMap(
-            ["SetupActions", "ColorActions"],
-            {
-                "red": self.cancel,
-                "green": self.ok,
-                "cancel": self.cancel,
-                "ok": self.ok,
-            },
-            -2
-        )
-        self.list = []
-        for stream in hls_urls:
-            self.list.append((stream['name'], stream['url']))
+            ["OkCancelActions", "ColorActions"],
+            {"ok": self.ok, "green": self.ok,
+             "cancel": self.cancel, "red": self.cancel}, -2)
 
-        self["config"] = MenuList(self.list)
-        self.selected_url = None
+    def fill_list(self):
+        self["config"].set_items(self.streams, "channel")
 
     def ok(self):
-        selection = self["config"].getCurrent()
-        if selection:
-            self.selected_url = selection[1]
-            self.close(self.selected_url)
+        self.close(self["config"].current_item())
 
     def cancel(self):
         self.close(None)
 
 
-class TvInfoBarShowHide():
-    """ InfoBar show/hide control, accepts toggleShow and hide actions, might start
-    fancy animations. """
+class FilmonInfo(Screen):
+
+    def __init__(self, session):
+        self.skin = load_skin("info.xml")
+        Screen.__init__(self, session)
+        self.setTitle(_("Filmon Info"))
+        self["title"] = Label(_("WELCOME TO FILMON PLUGIN BY LULULLA"))
+        self["text"] = ScrollLabel("")
+        self["poster"] = Pixmap()
+        self["qr_paypal"] = Pixmap()
+        self["qr_kofi"] = Pixmap()
+        self["lbl_paypal"] = Label("PayPal")
+        self["lbl_kofi"] = Label("Ko-fi")
+        self["coffee"] = Label(
+            u"\u2615  " + _("Do you like Filmon? Buy me a coffee"))
+        self["key_ok"] = Label(_("Close"))
+        self["key_scroll"] = Label(_("Scroll"))
+        self["actions"] = ActionMap(
+            ["OkCancelActions", "DirectionActions"],
+            {"ok": self.close, "cancel": self.close,
+             "up": self["text"].pageUp, "down": self["text"].pageDown,
+             "left": self["text"].pageUp, "right": self["text"].pageDown},
+            -2)
+        self.onLayoutFinish.append(self.fill)
+
+    def fill(self):
+        for widget, png in (("poster", "FilmOn-Icon.png"),
+                            ("qr_paypal", "qr_paypal.png"),
+                            ("qr_kofi", "qr_kofi.png")):
+            if self[widget].instance:
+                self[widget].instance.setPixmap(
+                    loadPNG(join(SKIN_PATH, "info", png)))
+        text = "\n".join([
+            "Filmon Plugin  v" + __version__,
+            "Created by: Lululla",
+            "License: GPL-3.0-or-later",
+            "",
+            "Features:",
+            " • Browse Filmon groups and live channels",
+            " • HLS playback with quality selection",
+            " • Token auto-refresh and automatic recovery",
+            " • Hybrid skin for HD / FHD / WQHD / UHD",
+            "",
+            "Keys in the browser:",
+            " OK = open group / play channel",
+            " EXIT = back   RED = quit",
+            " MENU = settings (token refresh, translations)",
+            "",
+            "Keys in the player:",
+            " CH+/CH- or ▲/▼ = next/previous channel",
+            " PLAY/PAUSE = toggle   INFO/EPG = TMDB/IMDb",
+            " OK = show help   STOP/EXIT = back",
+            "",
+            "Enjoy Filmon streaming!",
+        ])
+        self["text"].setText(text)
+        if config.plugins.filmon.translate_desc.value:
+            deferToThread(trans, text).addCallback(
+                lambda t: t and self["text"].setText(t))
+
+
+# ---------------------------------------------------------------------------
+# player
+# ---------------------------------------------------------------------------
+class TvInfoBarShowHide(object):
+    """Infobar show/hide with an on-screen key-help strip."""
     STATE_HIDDEN = 0
-    STATE_HIDING = 1
-    STATE_SHOWING = 2
-    STATE_SHOWN = 3
-    FLAG_CENTER_DVB_SUBS = 2048
+    STATE_SHOWN = 1
+    HELP = _("OK = Info  |  CH+/CH- = Channel  |  PLAY/PAUSE  |  "
+             "STOP/EXIT = Back")
     skipToggleShow = False
 
     def __init__(self):
-        self["ShowHideActions"] = ActionMap(["InfobarShowHideActions"], {
-            "toggleShow": self.OkPressed,
-            "hide": self.hide
-        }, 0)
-
-        self.__event_tracker = ServiceEventTracker(screen=self, eventmap={
-            iPlayableService.evStart: self.serviceStarted
-        })
+        self["ShowHideActions"] = ActionMap(
+            ["InfobarShowHideActions"],
+            {"toggleShow": self.OkPressed, "hide": self.hide}, 0)
         self.__state = self.STATE_SHOWN
         self.__locked = 0
 
-        self.helpOverlay = Label("")
-        self.helpOverlay.skinAttributes = [
+        overlay = Label("")
+        overlay.skinAttributes = [
             ("position", "0,0"),
-            ("size", "1280,50"),
-            ("font", "Regular;28"),
-            ("halign", "center"),
-            ("valign", "center"),
-            ("foregroundColor", "#FFFFFF"),
-            ("backgroundColor", "#666666"),
-            ("transparent", "0"),
-            ("zPosition", "100")
+            ("size", "%d,%d" % (scaler.width, scaler.px(56))),
+            ("font", "Regular;%d" % scaler.font(28)),
+            ("halign", "center"), ("valign", "center"),
+            ("foregroundColor", "#00ffffff"),
+            ("backgroundColor", "#200a101c"),
+            ("zPosition", "100"),
         ]
-
-        self["helpOverlay"] = self.helpOverlay
+        self["helpOverlay"] = overlay
         self["helpOverlay"].hide()
 
-        self.hideTimer = eTimer()
-        try:
-            self.hideTimer_conn = self.hideTimer.timeout.connect(
-                self.doTimerHide)
-        except BaseException:
-            self.hideTimer.callback.append(self.doTimerHide)
+        self.hideTimer = make_timer(self.doTimerHide)
+        self.helpTimer = make_timer(self["helpOverlay"].hide)
         self.hideTimer.start(3000, True)
         self.onShow.append(self.__onShow)
         self.onHide.append(self.__onHide)
 
     def show_help_overlay(self):
-        help_text = (
-            "OK = Info | CH+/CH- = PREV/NEXT CHANNEL | PLAY/PAUSE = Toggle | STOP = Stop | EXIT = Exit | by Lululla"
-        )
-        self["helpOverlay"].setText(help_text)
+        self["helpOverlay"].setText(self.HELP)
         self["helpOverlay"].show()
-
-        self.help_timer = eTimer()
-        self.help_timer.callback.append(self.hide_help_overlay)
-        self.help_timer.start(5000, True)
-
-    def hide_help_overlay(self):
-        self["helpOverlay"].hide()
+        self.helpTimer.start(5000, True)
 
     def OkPressed(self):
         if self["helpOverlay"].visible:
-            self.help_timer.stop()
-            self.hide_help_overlay()
+            self.helpTimer.stop()
+            self["helpOverlay"].hide()
         else:
             self.show_help_overlay()
         self.toggleShow()
@@ -849,13 +974,8 @@ class TvInfoBarShowHide():
     def __onHide(self):
         self.__state = self.STATE_HIDDEN
 
-    def serviceStarted(self):
-        if self.execing and config.usage.show_infobar_on_zap.value:
-            self.doShow()
-
     def startHideTimer(self):
         if self.__state == self.STATE_SHOWN and not self.__locked:
-            self.hideTimer.stop()
             self.hideTimer.start(3000, True)
 
     def doShow(self):
@@ -864,49 +984,31 @@ class TvInfoBarShowHide():
         self.startHideTimer()
 
     def doTimerHide(self):
-        self.hideTimer.stop()
         if self.__state == self.STATE_SHOWN:
             self.hide()
 
     def toggleShow(self):
-        if not self.skipToggleShow:
-            if self.__state == self.STATE_HIDDEN:
-                self.show()
-                self.hideTimer.stop()
-                self.show_help_overlay()
-
-            else:
-                self.hide()
-                self.startHideTimer()
-
-                if self["helpOverlay"].visible:
-                    self.help_timer.stop()
-                    self.hide_help_overlay()
-        else:
+        if self.skipToggleShow:
             self.skipToggleShow = False
+            return
+        if self.__state == self.STATE_HIDDEN:
+            self.doShow()
+        else:
+            self.hide()
 
     def lockShow(self):
-        try:
-            self.__locked += 1
-        except BaseException:
-            self.__locked = 0
+        self.__locked += 1
         if self.execing:
             self.show()
             self.hideTimer.stop()
-            self.skipToggleShow = False
 
     def unlockShow(self):
-        try:
-            self.__locked -= 1
-        except BaseException:
-            self.__locked = 0
-        if self.__locked < 0:
-            self.__locked = 0
+        self.__locked = max(0, self.__locked - 1)
         if self.execing:
             self.startHideTimer()
 
 
-class Playstream2(
+class FilmonPlayer(
         Screen,
         InfoBarMenu,
         InfoBarBase,
@@ -916,886 +1018,241 @@ class Playstream2(
         TvInfoBarShowHide,
         InfoBarSubtitleSupport):
 
-    STATE_IDLE = 0
-    STATE_PLAYING = 1
-    STATE_PAUSED = 2
-    ENABLE_RESUME_SUPPORT = True
+    ENABLE_RESUME_SUPPORT = False
     ALLOW_SUSPEND = True
-    screen_timeout = 5000
+    MAX_RETRIES = 3
+    WATCHDOG_MS = 10000
 
-    def __init__(
-            self,
-            session,
-            name,
-            url,
-            channelID,
-            stream_type,
-            index,
-            currentList):
-
+    def __init__(self, session, items, index, url, quality="high"):
         Screen.__init__(self, session)
-        print(f"[DEBUG] Playstream2 - URL received: {url}")
-        print(f"[DEBUG] Playstream2 - Channel Name: {name}")
-        self.session = session
-        self.skinName = 'MoviePlayer'
-
-        self.currentindex = index
-        self.itemscount = len(currentList)
-        self.list = currentList
-
-        self.name = name
+        self.skinName = "MoviePlayer"
+        self.entries = items
+        self.index = index
         self.url = url
-        self.channelID = channelID
-        self.current_channel_url = url
-        self.current_stream_url = url
+        self.quality = FilmonAPI.quality_of(url) or quality or "high"
+        self.retries = 0
+        self.paused = False
+        self.closing = False
+        self.generation = 0  # invalidates stale thread results on zap
 
-        self.stream_type = stream_type
-
-        self.state = self.STATE_PLAYING
-        self.servicetype = "4097"
-
-        self.retry_count = 0
-        self.max_retries = 3
-        self.service_handler = None
-        self.next_token_url = None
-        self.is_buffering = False
-        self.last_play_time = 0
-        self.min_play_duration = 2000
-
-        self.token_refresh_enabled = config.plugins.filmon.token_refresh.value
-        self.refresh_interval = config.plugins.filmon.token_refresh_interval.value * 1000
-        self.service_check_interval = 5000
-
-        self.preferred_quality = self._extract_quality_from_url(url)
-        if not self.preferred_quality:
-            self.preferred_quality = 'high'   # default
-        print("Preferred quality:", self.preferred_quality)
-
-        for base in [
-            InfoBarMenu, InfoBarNotifications, InfoBarBase,
-            TvInfoBarShowHide, InfoBarAudioSelection, InfoBarSubtitleSupport
-        ]:
+        for base in (InfoBarMenu, InfoBarNotifications, InfoBarBase,
+                     TvInfoBarShowHide, InfoBarAudioSelection,
+                     InfoBarSubtitleSupport):
             base.__init__(self)
+        InfoBarSeek.__init__(self, actionmap="InfobarSeekActions")
 
-        InfoBarSeek.__init__(self, actionmap='InfobarSeekActions')
-        self.__event_tracker = ServiceEventTracker(
-            screen=self,
-            eventmap={
-                iPlayableService.evStart: self.serviceStarted,
-                iPlayableService.evEOF: self.__evEOF,
-                iPlayableService.evStopped: self.__evStopped,
-                iPlayableService.evUser: self.__evUser,
-            }
-        )
+        evmap = {
+            iPlayableService.evStart: self.__evStart,
+            iPlayableService.evEOF: self.__evEOF,
+        }
+        if hasattr(iPlayableService, "evUser"):
+            # gstreamer error is reported as evUser + 12 (no arguments!)
+            evmap[iPlayableService.evUser + 12] = self.__evGstError
+        self.__tracker = ServiceEventTracker(screen=self, eventmap=evmap)
 
-        self.buffer_timer = eTimer()
-        try:
-            self.buffer_timer_conn = self.buffer_timer.timeout.connect(
-                self.end_buffering)
-        except BaseException:
-            self.buffer_timer.callback.append(self.end_buffering)
+        self.refresh_enabled = config.plugins.filmon.token_refresh.value
+        self.refresh_ms = (
+            config.plugins.filmon.token_refresh_interval.value * 1000)
+        self.refreshTimer = make_timer(self.token_refresh)
+        self.watchdogTimer = make_timer(self.watchdog)
+        self.gstTimer = make_timer(self.watchdog)
 
-        if self.token_refresh_enabled:
-            self.refresh_timer = eTimer()
-            try:
-                self.refresh_timer_conn = self.refresh_timer.timeout.connect(
-                    self.preventive_refresh)
-            except BaseException:
-                self.refresh_timer.callback.append(self.preventive_refresh)
-            self.refresh_timer.start(self.refresh_interval, True)
-
-        self.service_check_timer = eTimer()
-        try:
-            self.service_check_timer_conn = self.service_check_timer.timeout.connect(
-                self.check_service_status)
-        except BaseException:
-            self.service_check_timer.callback.append(self.check_service_status)
-        self.service_check_timer.start(10000, True)
-
-        self.prefetch_timer = eTimer()
-        try:
-            self.prefetch_timer_conn = self.prefetch_timer.timeout.connect(
-                self.prefetch_next_token)
-        except BaseException:
-            self.prefetch_timer.callback.append(self.prefetch_next_token)
-
-        self.prefetch_timer.start(30000, True)
-
-        self.connection_monitor_timer = eTimer()
-        try:
-            self.connection_monitor_timer_conn = self.connection_monitor_timer.timeout.connect(
-                self.monitor_connection)
-        except BaseException:
-            self.connection_monitor_timer.callback.append(
-                self.monitor_connection)
-        self.connection_monitor_timer.start(
-            30000, True)
-
-        self['actions'] = ActionMap(
-            [
-                "WizardActions",
-                "MoviePlayerActions",
-                "MovieSelectionActions",
-                "MediaPlayerActions",
-                "EPGSelectActions",
-                "MediaPlayerSeekActions",
-                "ColorActions",
-                "ButtonSetupActions",
-                "InfobarShowHideActions",
-                "InfobarActions",
-                "InfobarSeekActions"
-            ],
+        self["actions"] = ActionMap(
+            ["WizardActions", "MoviePlayerActions", "MovieSelectionActions",
+             "MediaPlayerActions", "EPGSelectActions",
+             "MediaPlayerSeekActions", "ColorActions",
+             "InfobarShowHideActions", "InfobarActions",
+             "InfobarSeekActions"],
             {
-                'epg': self.showIMDB,
-                'info': self.showIMDB,
-                'stop': self.cancel,
-                'leavePlayer': self.cancel,
-                'prevBouquet': self.previousitem,
-                'nextBouquet': self.nextitem,
-                'channelDown': self.previousitem,
-                'channelUp': self.nextitem,
-                'down': self.previousitem,
-                'up': self.nextitem,
-                "cancel": self.cancel,
-                "back": self.cancel,
-                "playpauseService": self.playpauseService
-            },
-            -1
-        )
+                "epg": self.showIMDB,
+                "info": self.showIMDB,
+                "stop": self.leavePlayer,
+                "leavePlayer": self.leavePlayer,
+                "cancel": self.leavePlayer,
+                "back": self.leavePlayer,
+                "prevBouquet": self.prev_channel,
+                "nextBouquet": self.next_channel,
+                "channelDown": self.prev_channel,
+                "channelUp": self.next_channel,
+                "down": self.prev_channel,
+                "up": self.next_channel,
+                "playpauseService": self.playpauseService,
+            }, -1)
+
         self.srefInit = self.session.nav.getCurrentlyPlayingServiceReference()
-        self.log_service_events()
-        self.openTest(self.servicetype, url)
-        self.onClose.append(self.cancel)
+        self.onClose.append(self.__cleanup)
+        self.onFirstExecBegin.append(self.first_start)
 
-    def _extract_quality_from_url(self, url):
-        """Restituisce 'high' o 'low' se presente nell'URL, altrimenti None."""
-        if not url:
-            return None
-        match = search(r'\.(high|low)\.stream', url)
-        if match:
-            return match.group(1)
-        return None
+    # -- properties -------------------------------------------------------
+    @property
+    def channel(self):
+        return self.entries[self.index]
 
-    def log_service_events(self):
-        """Log all service events for debugging"""
-        print("Available iPlayableService events:")
-        events = [
-            ('evStart', iPlayableService.evStart),
-            ('evEOF', iPlayableService.evEOF),
-            ('evUser', iPlayableService.evUser),
-        ]
+    @property
+    def name(self):
+        return self.channel["name"]
 
-        # Add only the events that actually exist
-        for name, value in events:
-            if hasattr(iPlayableService, name):
-                print("{}: {}".format(name, value))
-            else:
-                print("{}: NOT AVAILABLE".format(name))
+    # -- playback ---------------------------------------------------------
+    def first_start(self):
+        self.start(self.url)
 
-    def monitor_connection(self):
-        """Monitor the connection status and recover if necessary"""
-        try:
-            service = self.session.nav.getCurrentService()
-            if service is None:
-                print("Connection monitor: Service is None, attempting to recover...")
-                self.handle_stream_failure()
+    def start(self, url):
+        self.url = url
+        self.paused = False
+        print("[Filmon] play %s -> %s" % (self.name, url))
+        self.session.nav.stopService()
+        self.session.nav.playService(service_ref(url, self.name))
+        self.watchdogTimer.start(self.WATCHDOG_MS, True)
+        if self.refresh_enabled:
+            self.refreshTimer.start(self.refresh_ms, True)
+
+    def resolve(self, on_url, on_fail=None):
+        """Fetch a fresh URL for the current channel in a worker thread."""
+        gen = self.generation
+        chid = self.channel["id"]
+
+        def ok(url):
+            if self.closing or gen != self.generation:
                 return
+            if url:
+                on_url(url)
+            elif on_fail:
+                on_fail()
 
-            # Check if the service reference is still valid
-            ref = self.session.nav.getCurrentlyPlayingServiceReference()
-            if not ref or not ref.valid():
-                print(
-                    "Connection monitor: Service reference is invalid, attempting to recover...")
-                self.handle_stream_failure()
-                return
+        def ko(failure):
+            print("[Filmon] resolve error:", failure.getErrorMessage())
+            if not self.closing and gen == self.generation and on_fail:
+                on_fail()
 
-        except Exception as e:
-            print("Connection monitor error: " + str(e))
+        deferToThread(API.stream_url, chid, self.quality).addCallbacks(ok, ko)
 
-        # Reschedule the monitoring
-        self.connection_monitor_timer.start(30000, True)
+    def token_refresh(self):
+        if self.paused or self.closing:
+            return
+        self.resolve(self.start,
+                     lambda: self.refreshTimer.start(15000, True))
 
-    def start_buffering(self):
-        """Show buffering indicator"""
-        if not self.is_buffering:
-            self.is_buffering = True
+    def recover(self):
+        if self.closing:
+            return
+        self.refreshTimer.stop()
+        self.watchdogTimer.stop()
+        if self.retries >= self.MAX_RETRIES:
             self.session.openWithCallback(
-                self.buffering_callback,
-                MessageBox,
-                _("Buffering..."),
-                MessageBox.TYPE_INFO,
-                timeout=2)
-
-    def end_buffering(self):
-        """Hide buffering indicator"""
-        self.is_buffering = False
-
-    def buffering_callback(self, result=None):
-        """Callback per il buffering"""
-        self.is_buffering = False
-
-    def preventive_refresh(self):
-        """Preventive token refresh"""
-        if not self.token_refresh_enabled:
+                self.leavePlayer, MessageBox,
+                _("Cannot restore stream connection"),
+                MessageBox.TYPE_ERROR, timeout=8)
             return
+        self.retries += 1
+        print("[Filmon] recovery %d/%d" % (self.retries, self.MAX_RETRIES))
+        self.resolve(self.start, self.recover)
 
-        print("Performing preventive token refresh...")
-        new_url = self.regenerate_stream_url()
-        if new_url:
-            try:
-                # Ensure the new URL is valid
-                if not new_url.startswith('http'):
-                    new_url = 'http://' + new_url
-
-                encoded_url = new_url.replace(':', '%3a').replace(' ', '%20')
-                ref = '{}:0:1:0:0:0:0:0:0:0:{}'.format(
-                    self.servicetype, encoded_url)
-                new_sref = eServiceReference(ref)
-                new_sref.setName(self.name)
-
-                # Stop the current service
-                self.session.nav.stopService()
-                sleep(0.1)
-
-                # Start the new service
-                self.session.nav.playService(new_sref)
-
-                print("Stream updated successfully")
-
-            except Exception as e:
-                print("Error in preventive refresh: " + str(e))
-                self.handle_stream_error()
+    def watchdog(self):
+        if self.closing or self.paused:
+            return
+        ref = self.session.nav.getCurrentlyPlayingServiceReference()
+        if self.session.nav.getCurrentService() is None or \
+                not ref or not ref.valid():
+            self.recover()
         else:
-            print("Cannot get valid URL for refresh")
+            self.watchdogTimer.start(self.WATCHDOG_MS, True)
 
-        # Reschedule the timer
-        if self.token_refresh_enabled:
-            self.refresh_timer.start(self.refresh_interval, True)
-
-    def prefetch_next_token(self):
-        """Prefetch the next token in background"""
-        if not self.token_refresh_enabled:
-            return
-
-        try:
-            new_url = self.regenerate_stream_url()
-            if new_url:
-                self.next_token_url = new_url
-                print("Next token prefetched successfully")
-
-            # Reschedule prefetch
-            self.prefetch_timer.start(
-                self.refresh_interval - 10000,
-                True)  # 10 seconds before refresh
-
-        except Exception as e:
-            print("Prefetch error: " + str(e))
-            # Retry later
-            self.prefetch_timer.start(15000, True)
-
-    def openTest(self, servicetype, url):
-        try:
-            # Ensure the URL is complete and valid
-            if not url.startswith('http'):
-                url = 'http://' + url
-
-            encoded_url = url.replace(':', '%3a').replace(' ', '%20')
-            ref = '{}:0:1:0:0:0:0:0:0:0:{}'.format(servicetype, encoded_url)
-            print('final reference:', ref)
-
-            sref = eServiceReference(ref)
-            sref.setName(self.name)
-
-            # Stop the current service if it is playing
-            current_service = self.session.nav.getCurrentService()
-            if current_service is not None:
-                self.session.nav.stopService()
-                sleep(0.1)  # Short pause to allow closure
-
-            # Start the new service
-            self.session.nav.playService(sref)
-            self.state = self.STATE_PLAYING
-
-            # Restart the refresh timer
-            if hasattr(self, 'refresh_timer') and self.token_refresh_enabled:
-                self.refresh_timer.start(self.refresh_interval, True)
-
-        except Exception as e:
-            print("Error in openTest:", str(e))
-            self.handle_stream_error()
-
-    def get_current_time_ms(self):
-        """Return current time in milliseconds"""
-        import time
-        return int(round(time.time() * 1000))
-
-    def restart_stream(self, new_url):
-        """Restart the stream"""
-        try:
-            # Prepare the new service reference
-            encoded_url = new_url.replace(':', '%3a').replace(' ', '%20')
-            ref = '4097:0:1:0:0:0:0:0:0:0:' + str(encoded_url)
-            new_sref = eServiceReference(ref)
-            new_sref.setName(self.name)
-
-            # Direct transition
-            self.session.nav.stopService()
-            sleep(0.02)
-            self.session.nav.playService(new_sref)
-
-        except Exception as e:
-            print("Error restarting stream: " + str(e))
-            self.handle_stream_error()
-
-    def up(self):
-        pass
-
-    def down(self):
-        self.up()
-
-    def nextitem(self):
-        self.currentindex += 1
-        if self.currentindex >= len(self.list):
-            self.currentindex = 0
-        self.update_channel()
-
-    def previousitem(self):
-        self.currentindex -= 1
-        if self.currentindex < 0:
-            self.currentindex = len(self.list) - 1
-        self.update_channel()
-
-    def update_channel(self):
-        if not self.list:
-            return
-        if self.currentindex >= len(self.list) or self.currentindex < 0:
-            return
-
-        # Get the channel info from the list
-        channel_info = self.list[self.currentindex]
-        self.name = channel_info[0][0]
-        channel_id = channel_info[0][1]
-
-        # Update the current channel ID
-        self.channelID = channel_id
-
-        # Get the session key
-        session = channel_info[0][3]
-
-        if session and channel_id:
-            url = "https://eu-api.filmon.com/api/channel/" + \
-                str(channel_id) + "?session_key=" + session
-            self.get_rtmp_update(url, channel_id)
-
-    def get_rtmp_update(self, data, channelID):
-        try:
-            referer = "http://www.filmon.com"
-            headers = {
-                "User-Agent": USER_AGENT,
-                "Referer": referer,
-                "X-Requested-With": "XMLHttpRequest"
-            }
-            req = Request(data, headers=headers)
-            response = urlopen(req, timeout=10)
-            contentraw = response.read()
-            content = contentraw.decode("utf-8")
-            json_data = json_loads(content)
-
-            streams = json_data.get("streams", [])
-
-            # Search for HLS streams with your preferred quality
-            selected_url = None
-            for stream in streams:
-                stream_url = stream.get("url", "")
-                if ".m3u8" in stream_url and self.preferred_quality in stream_url:
-                    selected_url = stream_url.replace("\\", "")
-                    break
-
-            # If not found, take the first available HLS
-            if not selected_url:
-                for stream in streams:
-                    stream_url = stream.get("url", "")
-                    if ".m3u8" in stream_url:
-                        selected_url = stream_url.replace("\\", "")
-                        break
-
-            if selected_url:
-                self.url = selected_url
-                self.current_stream_url = self.url
-                self.openTest(self.servicetype, self.url)
-            else:
-                # Fallback to manual construction
-                self.fallback_hls_update(channelID, streams)
-
-        except Exception as ex:
-            print("Error updating stream:", ex)
-
-    def fallback_hls_update(self, channelID, streams):
-        token = None
-        for stream in streams:
-            url = stream.get('url', '')
-            if 'id=' in url:
-                token = url.split('id=')[1].split('&')[0].split('/')[0]
-                break
-
-        if token:
-            base_url = "http://edge{}.filmon.com/live/{}.{}.stream/playlist.m3u8?id={}"
-            edge_server = random.randint(1300, 1400)
-            self.url = base_url.format(
-                edge_server, channelID, self.preferred_quality, token)
-            self.openTest(self.servicetype, self.url)
-
-    def serviceStarted(self):
-        """Service started successfully"""
-        self.retry_count = 0
-        import time
-        print("Service started successfully at", time.strftime("%H:%M:%S"))
-
-        # Check that playback has actually started
-        if not self.check_stream_playback():
-            print("Playback verification failed, attempting recovery...")
-            self.handle_stream_error()
-            return
-
-        service = self.session.nav.getCurrentService()
-        if service:
-            info = service.info()
-            print(
-                "Service info:",
-                info.getInfoString(
-                    iServiceInformation.sServiceref))
+    def __evStart(self):
+        self.retries = 0
 
     def __evEOF(self):
-        """End of stream reached"""
-        print("EOF detected, attempting to reconnect...")
-        self.handle_stream_error()
+        print("[Filmon] EOF")
+        self.recover()
 
-    def __evUser(self, event):
-        """Eventi utente/errori"""
-        try:
-            # GST_ERROR is typically evUser + 12
-            if event == iPlayableService.evUser + 12:
-                print("GStreamer error detected, attempting to recover...")
-                # Do not call handle e_stream_error immediately, first
-                # check the status
-                service = self.session.nav.getCurrentService()
-                if service is None:
-                    self.handle_stream_failure()
-                else:
-                    # This could be a temporary error, so please wait a bit
-                    # before taking action.
-                    self.recovery_timer = eTimer()
-                    try:
-                        self.recovery_timer_conn = self.recovery_timer.timeout.connect(
-                            self.check_stream_recovery)
-                    except BaseException:
-                        self.recovery_timer.callback.append(
-                            self.check_stream_recovery)
-                    self.recovery_timer.start(2000, True)
-        except Exception as e:
-            print(f"Error in user event handler: {str(e)}")
-
-    def check_stream_recovery(self):
-        """Verifica se lo stream si è ripreso dopo un errore"""
-        service = self.session.nav.getCurrentService()
-        if service is None:
-            self.handle_stream_failure()
-        else:
-            # Check if the service is still faulty
-            ref = self.session.nav.getCurrentlyPlayingServiceReference()
-            if not ref or not ref.valid():
-                self.handle_stream_failure()
-
-    def check_service_status(self):
-        """Periodically check service status"""
-        try:
-            service = self.session.nav.getCurrentService()
-            if service is None:
-                print("Service is None, attempting to reconnect...")
-                self.handle_stream_error()
-                return
-
-            # Check if the service reference is still valid
-            ref = self.session.nav.getCurrentlyPlayingServiceReference()
-            if ref and ref.valid():
-                # Service is active, continue monitoring after 5 seconds
-                self.service_check_timer.start(5000, True)
-            else:
-                print("Service reference is invalid, attempting to reconnect...")
-                self.handle_stream_error()
-        except Exception as e:
-            print("Error checking service status: " + str(e))
-            self.handle_stream_error()
-
-    def check_stream_playback(self):
-        """Check if the stream is playing correctly"""
-        try:
-            service = self.session.nav.getCurrentService()
-            if service is None:
-                print("No current service - playback might have failed")
-                return False
-
-            # Check the status of the service
-            ref = self.session.nav.getCurrentlyPlayingServiceReference()
-            if ref is None or not ref.valid():
-                print("Service reference is invalid")
-                return False
-
-            return True
-
-        except Exception as e:
-            print("Error checking playback: " + str(e))
-            return False
-
-    def __evStopped(self):
-        """Service stopped"""
-        print("Service stopped")
-
-    def handle_stream_error(self):
-        """Handles stream errors"""
-        if self.retry_count < self.max_retries:
-            self.retry_count += 1
-            print("Attempting reconnect {}/{}".format(self.retry_count, self.max_retries))
-
-            # Stop all timers temporarily
-            if hasattr(self, 'refresh_timer') and self.token_refresh_enabled:
-                self.refresh_timer.stop()
-            if hasattr(self, 'service_check_timer'):
-                self.service_check_timer.stop()
-
-            # Regenerate the URL and restart
-            new_url = self.regenerate_stream_url()
-            if new_url:
-                print("New URL generated: {}...".format(new_url[:100]))
-                self.restart_stream(new_url)
-            else:
-                self.session.open(
-                    MessageBox,
-                    _("Cannot regenerate stream URL"),
-                    MessageBox.TYPE_ERROR)
-                self.close()
-        else:
-            self.session.open(
-                MessageBox,
-                _("Maximum reconnection attempts reached"),
-                MessageBox.TYPE_ERROR)
-            self.close()
+    def __evGstError(self):
+        print("[Filmon] gstreamer error, checking in 2s")
+        self.gstTimer.start(2000, True)
 
     def doEofInternal(self, playing):
-        if playing and self.retry_count < self.max_retries:
-            self.retry_count += 1
-            print("Tentativo di riconnessione", self.retry_count)
-            self.retry_timer = eTimer()
-            try:
-                self.retry_timer_conn = self.retry_timer.timeout.connect(
-                    self.retry_playback)
-
-            except AttributeError:
-                self.retry_timer.callback.append(self.retry_playback)
-            self.retry_timer.start(2000, True)
+        if playing:
+            self.recover()
         else:
-            self.close()
+            self.leavePlayer()
 
-    def handle_stream_failure(self):
-        """Handle stream failures when preventive refresh fails"""
-        if self.retry_count < self.max_retries:
-            self.retry_count += 1
-            print(
-                "Stream failure detected, attempt {}/{}".format(self.retry_count, self.max_retries))
+    # -- zapping ----------------------------------------------------------
+    def zap(self, step):
+        if not self.entries:
+            return
+        self.generation += 1
+        self.retries = 0
+        self.index = (self.index + step) % len(self.entries)
+        self.doShow()
+        self.resolve(self.start, lambda: self.session.open(
+            MessageBox, _("Channel not available"),
+            MessageBox.TYPE_INFO, timeout=4))
 
-            # Try to regenerate the session completely
-            global sessionx
-            sessionx = get_session()
+    def next_channel(self):
+        self.zap(1)
 
-            # Retry refresh after a short delay
-            self.timer = eTimer()
-            try:
-                self.timer_conn = self.timer.timeout.connect(self.retry_stream)
-            except BaseException:
-                self.timer.callback.append(self.retry_stream)
-            self.timer.start(3000, True)
-        else:
-            print("Max retries reached, giving up")
-            self.session.open(
-                MessageBox,
-                _("Cannot restore stream connection"),
-                MessageBox.TYPE_ERROR)
-            self.close()
+    def prev_channel(self):
+        self.zap(-1)
 
-    def retry_stream(self):
-        """Attempt to restore the stream after a failure"""
-        new_url = self.regenerate_stream_url()
-        if new_url:
-            self.session.nav.stopService()
-            self.openTest(self.servicetype, new_url)
-        else:
-            self.handle_stream_failure()
-
-    def retry_playback(self):
-        new_url = self.regenerate_stream_url()
-        if new_url:
-            self.session.nav.stopService()
-            self.openTest(self.servicetype, new_url)
-
-        else:
-            self.close()
-
-    def do_retry(self):
-        new_url = self.regenerate_stream_url()
-        if new_url:
-            self.session.nav.stopService()
-            self.openTest(self.servicetype, new_url)
-        else:
-            self.close()
-
-    def regenerate_stream_url(self):
-        try:
-            session = get_session()
-            if not session:
-                return None
-
-            api_url = "https://eu-api.filmon.com/api/channel/" + \
-                str(self.channelID) + "?session_key=" + session
-            headers = {
-                "User-Agent": USER_AGENT,
-                "Referer": "http://www.filmon.com",
-                "X-Requested-With": "XMLHttpRequest"
-            }
-
-            req = Request(api_url, headers=headers)
-            response = urlopen(req, timeout=10)
-            contentraw = response.read()
-            content = contentraw.decode("utf-8")
-
-            data = json_loads(content)
-            streams = data.get("streams", [])
-
-            # First find the HLS stream with your preferred quality
-            for stream in streams:
-                stream_url = stream.get("url", "")
-                if ".m3u8" in stream_url and self.preferred_quality in stream_url:
-                    clean_url = stream_url.replace("\\", "")
-                    print(
-                        "[DEBUG] URL regenerated with quality {}: {}".format(
-                            self.preferred_quality, clean_url
-                        )
-                    )
-                    if not clean_url.startswith("http"):
-                        clean_url = "http://" + clean_url
-                    return clean_url
-
-            # If not found, search for any HLS with id=
-            for stream in streams:
-                stream_url = stream.get("url", "")
-                if ".m3u8" in stream_url and "id=" in stream_url:
-                    clean_url = stream_url.replace("\\", "")
-                    if not clean_url.startswith("http"):
-                        clean_url = "http://" + clean_url
-                    return clean_url
-
-            # Fallback to manual construction with preferred quality
-            token = None
-            for stream in streams:
-                url = stream.get("url", "")
-                if "id=" in url:
-                    token = url.split("id=")[1].split("&")[0].split("/")[0]
-                    break
-
-            if token:
-                base_url = "http://edge{}.filmon.com/live/{}.{}.stream/playlist.m3u8?id={}"
-                edge_server = random.randint(1300, 1400)
-                url = base_url.format(
-                    edge_server,
-                    self.channelID,
-                    self.preferred_quality,
-                    token)
-                return url
-
-        except HTTPError as e:
-            if e.code == 403:
-                print("HTTP 403 Forbidden error - session might be expired")
-                global sessionx
-                sessionx = get_session()
-                return self.regenerate_stream_url()
-            else:
-                print("HTTP Error {}: {}".format(e.code, e.reason))
-        except Exception as e:
-            print("Error regenerating stream: " + str(e))
-
-        return None
-
+    # -- keys ---------------------------------------------------------------
     def playpauseService(self):
-        """Toggle play/pause"""
         service = self.session.nav.getCurrentService()
-        if not service:
-            print("[WARNING] No current service")
-            return
-
-        pauseable = service.pause()
-        if pauseable is None:
-            print("[WARNING] Service is not pauseable")
-            # Instead of failing, just stop and restart the service
-            if self.state == self.STATE_PLAYING:
-                current_ref = self.session.nav.getCurrentlyPlayingServiceReference()
-                if current_ref:
-                    self.session.nav.stopService()
-                    self.state = self.STATE_PAUSED
-                    print("[DEBUG]Info: Playback stopped (pause not supported)")
-
-            elif self.state == self.STATE_PAUSED:
-                current_ref = self.session.nav.getCurrentlyPlayingServiceReference()
-                if current_ref:
-                    self.session.nav.playService(current_ref)
-                    self.show()
-                    self.state = self.STATE_PLAYING
-                    print("[DEBUG]Info: Playback resumed (pause not supported)")
-            return
-
-        try:
-            if self.state == self.STATE_PLAYING:
-                if hasattr(pauseable, "pause"):
+        pauseable = service and service.pause()
+        if pauseable is not None:
+            try:
+                if self.paused:
+                    pauseable.unpause()
+                else:
                     pauseable.pause()
-                    self.state = self.STATE_PAUSED
-                    print("[DEBUG]Info: Playback paused")
-            elif self.state == self.STATE_PAUSED:
-                if hasattr(pauseable, "play"):
-                    pauseable.play()
-                    self.state = self.STATE_PLAYING
-                    print("[DEBUG]Info: Playback resumed")
-        except Exception as e:
-            print("[ERROR]: Play/pause error: " + str(e))
-            self.show_error(_("Play/pause not supported for this stream"))
-
-    def show_error(self, message):
-        """Show error message and close player"""
-        self.session.openWithCallback(
-            self.leavePlayer,
-            MessageBox,
-            message,
-            MessageBox.TYPE_ERROR
-        )
+                self.paused = not self.paused
+                return
+            except Exception as e:
+                print("[Filmon] pause error:", e)
+        # live HLS often is not pauseable: stop / restart with fresh token
+        if self.paused:
+            self.paused = False
+            self.resolve(self.start)
+        else:
+            self.paused = True
+            self.refreshTimer.stop()
+            self.session.nav.stopService()
+        self.doShow()
 
     def showIMDB(self):
-        """Show IMDB/TMDB information"""
         returnIMDB(self.session, self.name)
 
-    def pause(self):
-        self.session.nav.pause(True)
-
-    def unpause(self):
-        self.session.nav.pause(False)
-
     def showAfterSeek(self):
-        if isinstance(self, TvInfoBarShowHide):
-            self.doShow()
+        self.doShow()
 
-    def cancel(self, *args):
-        if hasattr(self, 'refresh_timer') and self.token_refresh_enabled:
-            self.refresh_timer.stop()
+    def leavePlayer(self, *args):
+        if not self.closing:
+            self.close()
 
-        if hasattr(self, 'timer'):
-            self.timer.stop()
+    # backwards compatible name
+    cancel = leavePlayer
 
-        if hasattr(self, 'service_check_timer'):
-            self.service_check_timer.stop()
-
-        if exists('/tmp/hls.avi'):
-            remove('/tmp/hls.avi')
-
+    def __cleanup(self):
+        self.closing = True
+        for t in (self.refreshTimer, self.watchdogTimer, self.gstTimer,
+                  self.hideTimer, self.helpTimer):
+            t.stop()
         self.session.nav.stopService()
         if self.srefInit:
             self.session.nav.playService(self.srefInit)
         aspect_manager.restore_aspect()
-        self.close()
-
-    def leavePlayer(self, *args):
-        self.session.nav.stopService()
-        if self.srefInit:
-            self.session.nav.playService(self.srefInit)
-        self.close()
 
 
-class FilmonInfo(Screen):
-    def __init__(self, session):
-        self.session = session
-        skin = skin_info
-        with codecs.open(skin, "r", encoding="utf-8") as f:
-            self.skin = f.read()
-
-        Screen.__init__(self, session)
-
-        name = _('WELCOME TO FILMON PLUGIN BY LULULLA')
-        self['poster'] = Pixmap()
-        self['title'] = Label(name)
-        self['text'] = Label("")
-        self.help_text = ""
-        self.scroll_pos = 0
-
-        self['actions'] = ActionMap(['OkCancelActions', 'DirectionActions'], {
-            'ok': self.close,
-            'cancel': self.close,
-            'up': self.scrollUp,
-            'down': self.scrollDown
-        }, -2)
-
-        self.onLayoutFinish.append(self.finishLayout)
-
-    def scrollUp(self):
-        if self.scroll_pos > 0:
-            self.scroll_pos -= 1
-            self.updateText()
-
-    def scrollDown(self):
-        self.scroll_pos += 1
-        self.updateText()
-
-    def updateText(self):
-        lines = self.help_text.split('\n')
-        if self.scroll_pos >= len(lines):
-            self.scroll_pos = 0
-
-        display_text = '\n'.join(lines[self.scroll_pos:self.scroll_pos + 20])
-        translated_explanation = trans(display_text)
-        self['text'].setText(translated_explanation)
-
-    def finishLayout(self):
-        self.showHelp()
-
-    def showHelp(self):
-        self.help_text = "\n".join([
-            "Filmon Plugin",
-            "Version: " + __version__,
-            "Created by: Lululla",
-            "License: GPL-3.0-or-later",
-            "",
-            "Features:",
-            " - Access Filmon content",
-            " - Browse categories, programs, and videos",
-            " - Play streaming video",
-            " - JSON API integration",
-            " - Debug logging",
-            " - User-friendly interface",
-            "",
-            "Credits:",
-            " - Original development by Lululla",
-            "",
-            "Usage:",
-            " Press OK to play the selected video",
-            " Press Back to return",
-            "",
-            "Enjoy Filmon streaming!"
-        ])
-
-        self.updateText()
+# keep the old class name importable
+Playstream2 = FilmonPlayer
 
 
+# ---------------------------------------------------------------------------
+# plugin entry points
+# ---------------------------------------------------------------------------
 def main(session, **kwargs):
     try:
-        session.open(filmon)
-    except BaseException:
+        session.open(FilmonMain)
+    except Exception:
         import traceback
         traceback.print_exc()
-        pass
 
 
 def setup(session, **kwargs):
@@ -1804,28 +1261,12 @@ def setup(session, **kwargs):
 
 def Plugins(**kwargs):
     from Plugins.Plugin import PluginDescriptor
-    icona = 'plugin.png'
-
-    extDescriptor = PluginDescriptor(
-        name='Filmon Player',
-        description=DESC_PLUGIN,
-        where=PluginDescriptor.WHERE_EXTENSIONSMENU,
-        icon=icona,
-        fnc=main)
-    setupDescriptor = PluginDescriptor(
-        name='Filmon Setup',
-        description="Configure Filmon settings",
-        where=PluginDescriptor.WHERE_PLUGINMENU,
-        icon=icona,
-        fnc=setup)
-    result = [
-        PluginDescriptor(
-            name=TITLE_PLUG,
-            description=DESC_PLUGIN,
-            where=PluginDescriptor.WHERE_PLUGINMENU,
-            icon=icona,
-            fnc=main)]
-
-    result.append(extDescriptor)
-    result.append(setupDescriptor)
-    return result
+    icon = "plugin.png"
+    return [
+        PluginDescriptor(name=TITLE_PLUG, description=DESC_PLUGIN,
+                         where=PluginDescriptor.WHERE_PLUGINMENU,
+                         icon=icon, fnc=main),
+        PluginDescriptor(name=TITLE_PLUG, description=DESC_PLUGIN,
+                         where=PluginDescriptor.WHERE_EXTENSIONSMENU,
+                         icon=icon, fnc=main),
+    ]
