@@ -29,7 +29,7 @@ msgid "Do you like Filmon? Buy me a coffee"
 msgstr "Lubisz Filmon? Postaw mi kawę"
 
 msgid "Exit"
-msgstr "Wyjście"
+msgstr "Wyjdź"
 
 msgid "Filmon Info"
 msgstr "Informacje Filmon"
