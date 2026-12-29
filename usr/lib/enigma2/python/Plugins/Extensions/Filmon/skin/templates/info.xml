@@ -1,6 +1,6 @@
 <!-- Filmon info screen - HYBRID TEMPLATE (1920x1080 base). -->
 <screen name="FilmonInfo" position="0,0" size="1920,1080" backgroundColor="#ff000000" flags="wfNoBorder">
-  <ePixmap pixmap="@PATH@/images/bg_info_@RES@.png" position="0,0" size="1920,1080" zPosition="-10" alphatest="blend" />
+  <ePixmap pixmap="@PATH@/images/bg_info_@RES@.png" position="0,0" size="1920,1080" zPosition="-10" alphatest="off" />
   <widget name="title" position="120,22" size="1300,56" font="Regular;40" halign="left" valign="center" foregroundColor="#00ffffff" backgroundColor="#000a0f1a" transparent="1" noWrap="1" zPosition="2" />
   <widget source="global.CurrentTime" render="Label" position="1400,25" size="460,50" font="Regular;36" halign="right" valign="center" foregroundColor="#00ffffff" backgroundColor="#000a0f1a" transparent="1" zPosition="2">
     <convert type="ClockToText">Default</convert>

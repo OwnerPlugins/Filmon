@@ -2,8 +2,8 @@
 ## Filmon - online installer
 ## wget -q --no-check-certificate https://raw.githubusercontent.com/OwnerPlugins/Filmon/main/installer.sh -O - | /bin/sh
 
-version='2.7'
-changelog='\nNew Filmon JSON API (site moved to /v2)\nHybrid skin HD / FHD / WQHD / UHD\nNon-blocking network, player fixes\n15 languages, settings inside the plugin'
+version='2.8'
+changelog='Fixed flickering on OpenPLi: opaque backgrounds already in the right size'
 
 REPO='OwnerPlugins/Filmon'
 BRANCH='main'
