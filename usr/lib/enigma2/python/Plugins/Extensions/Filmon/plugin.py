@@ -93,6 +93,7 @@ from Screens.Setup import Setup
 from Tools.Directories import SCOPE_PLUGINS, resolveFilename
 
 from . import _, __version__
+from .updater import UpdateNotifier
 from .google_translate import trans
 from .lib import Utils
 from .lib.html_conv import html_unescape
@@ -652,6 +653,7 @@ class FilmonMain(Screen):
             }, -1)
 
         self.onLayoutFinish.append(self.load_groups)
+        self.onLayoutFinish.append(UpdateNotifier(self).start)
         self.onClose.append(self.stop_timers)
 
     # -- helpers ----------------------------------------------------------

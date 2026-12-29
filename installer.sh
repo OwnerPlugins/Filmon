@@ -2,8 +2,8 @@
 ## Filmon - online installer
 ## wget -q --no-check-certificate https://raw.githubusercontent.com/OwnerPlugins/Filmon/main/installer.sh -O - | /bin/sh
 
-version='2.8'
-changelog='Fixed flickering on OpenPLi: opaque backgrounds already in the right size'
+version='2.9'
+changelog='- Popup when a new version is available'
 
 REPO='OwnerPlugins/Filmon'
 BRANCH='main'

@@ -5,5 +5,6 @@
             <item level="0" text="Token refresh interval (seconds)" description="How often the stream token is renewed during playback.">config.plugins.filmon.token_refresh_interval</item>
         </if>
         <item level="0" text="Translate channel descriptions" description="Translate channel descriptions into the box language (needs internet).">config.plugins.filmon.translate_desc</item>
+        <item level="0" text="Notify new versions" description="Show a popup when a new version of the plugin is available.">config.plugins.filmon_update.notify</item>
     </setup>
 </setupxml>
